@@ -1,0 +1,236 @@
+<title>两线圈动量账本</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版式：实验记录本。左：子午面的场动量密度图；右：按时间展开的四本账（受力、过中线的动量流、场中暂存、累计冲量）。 */
+:root{
+  --bg:#f4f5f2; --panel:#ffffff; --ink:#1b2128; --muted:#5d6670; --line:#d9ddd6; --grid:#eceee9;
+  --pos:#c2410c; --neg:#1d5fb8; --c1:#1d5fb8; --c2:#c2410c; --flux:#6d28d9; --field:#0f766e; --sum:#7a7f86; --plotbg:#fafaf8;
+  --display:"Noto Serif SC","Songti SC","STSong",serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101417; --panel:#171d22; --ink:#e7ebee; --muted:#97a2ab; --line:#2b343c; --grid:#1f272e;
+  --pos:#fb8a5b; --neg:#62a3ff; --c1:#62a3ff; --c2:#fb8a5b; --flux:#b794ff; --field:#3fd2bd; --sum:#8b939b; --plotbg:#131a1f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101417; --panel:#171d22; --ink:#e7ebee; --muted:#97a2ab; --line:#2b343c; --grid:#1f272e;
+  --pos:#fb8a5b; --neg:#62a3ff; --c1:#62a3ff; --c2:#fb8a5b; --flux:#b794ff; --field:#3fd2bd; --sum:#8b939b; --plotbg:#131a1f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:clamp(1.5rem,3vw,2.1rem);margin:0;letter-spacing:.02em;text-wrap:balance}
+header p{margin:.3rem 0 0;color:var(--muted);max-width:76ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.label{font-size:.75rem;letter-spacing:.08em;color:var(--muted)}
+button{font:inherit;font-size:.9rem;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--flux);outline-offset:2px}
+.tslider{flex:1 1 260px;display:flex;gap:10px;align-items:center;min-width:0}
+.tslider input{flex:1;min-width:0;accent-color:var(--flux)}
+.tslider output{font-family:var(--mono);font-variant-numeric:tabular-nums;min-width:7ch;text-align:right}
+.main{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:920px){.main{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0;align-self:start}
+figcaption{font-size:.8rem;color:var(--muted);margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between}
+.legend{display:flex;gap:12px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:3px;border-radius:2px;display:inline-block}
+.box{width:12px;height:10px;border-radius:2px;display:inline-block}
+canvas{display:block;width:100%}
+#map{aspect-ratio:1/1.05;max-width:100%}
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:620px){.charts{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.stage h2{font-family:var(--display);font-size:1.15rem;margin:0}
+.stage .when{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.stage p{margin:.45rem 0 0}
+.check{font-family:var(--mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.check b{color:var(--ink);font-weight:600}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+.err{color:var(--pos)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>两线圈动量账本</h1>
+    <p>两个同轴小线圈相距 d，光（以及场的变化）从一个线圈传到另一个需要 τ = d/c。线圈 1 在 t = 0 开始通电，经过时间 T 达到满电流。图中的数据来自推迟场的精确计算，并逐时刻检验了动量账目。</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="控制">
+    <div class="grp"><span class="label">情形</span>
+      <button id="sA" aria-pressed="true">A 线圈 2 已通恒定电流</button><button id="sB" aria-pressed="false">B 两线圈同步通电</button></div>
+    <div class="grp"><span class="label">通电时间 T</span>
+      <button data-T="0.5">0.5τ</button><button data-T="1" aria-pressed="true">τ</button><button data-T="2">2τ</button><button data-T="4">4τ</button></div>
+    <button id="play" aria-pressed="false">播放</button>
+    <div class="tslider"><span class="label">时间</span><input id="time" type="range" min="0" max="1000" value="0" aria-label="时间"><output id="tOut">t = 0.00τ</output></div>
+  </div>
+
+  <div class="main">
+    <figure>
+      <figcaption>
+        <span>场中暂存的动量密度（相互作用部分，截面；颜色深浅按当前画面自动缩放）</span>
+        <span class="legend"><span><i class="box" style="background:var(--pos)"></i>+z（远离线圈 1）</span><span><i class="box" style="background:var(--neg)"></i>−z（指向线圈 1）</span><span><i class="sw" style="background:var(--flux)"></i>中间平面</span></span>
+      </figcaption>
+      <canvas id="map" aria-label="相互作用场动量密度分布"></canvas>
+      <p class="note" style="margin-top:6px">虚线圆是线圈 1（情形 B 中两个线圈）开始通电时发出的变化前沿，以光速扩展。中间平面上的紫色条带越亮，表示该处穿过的动量流越大。</p>
+    </figure>
+
+    <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+      <div class="stage" aria-live="polite"><h2 id="stName">准备</h2><div class="when" id="stWhen"></div><p id="stText"></p></div>
+      <div class="charts">
+        <figure><figcaption><span>① 两线圈受力（以静态吸引力 F₀ 为单位）</span>
+          <span class="legend"><span><i class="sw" style="background:var(--c1)"></i>F₁</span><span><i class="sw" style="background:var(--c2)"></i>−F₂</span><span><i class="sw" style="background:var(--sum)"></i>F₁+F₂</span></span></figcaption>
+          <canvas id="cF" height="170"></canvas></figure>
+        <figure><figcaption><span>② 穿过中间平面的动量流（以 F₀ 为单位，取反）</span>
+          <span class="legend"><span><i class="sw" style="background:var(--flux)"></i>−Φ</span></span></figcaption>
+          <canvas id="cPhi" height="170"></canvas></figure>
+        <figure><figcaption><span>③ 场中暂存的动量（以 F₀τ 为单位）</span>
+          <span class="legend"><span><i class="sw" style="background:var(--c1)"></i>下半（线圈 1 侧）</span><span><i class="sw" style="background:var(--c2)"></i>上半（线圈 2 侧）</span><span><i class="sw" style="background:var(--field)"></i>合计</span></span></figcaption>
+          <canvas id="cP" height="170"></canvas></figure>
+        <figure><figcaption><span>④ 累计冲量（以 F₀τ 为单位）</span>
+          <span class="legend"><span><i class="sw" style="background:var(--c1)"></i>线圈 1 得到</span><span><i class="sw" style="background:var(--c2)"></i>线圈 2 得到（取反）</span></span></figcaption>
+          <canvas id="cJ" height="170"></canvas></figure>
+      </div>
+      <div class="stage"><div class="check" id="check">正在载入计算结果…</div>
+        <p class="note">检验：每一时刻 F₂ + dP<sub>上</sub>/dt = Φ，F₁ + dP<sub>下</sub>/dt = −Φ。残差以 F₀ 为单位，在全时间分辨率下计算。</p></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const state={sc:'A',T:1,frac:0.25,playing:false};
+  let DATA=null, cur=null;
+
+  // 源：7 次多项式通电
+  function ramp(t,T){ if(t<=0)return[0,0,0]; if(t>=T)return[1,0,0]; const x=t/T;
+    return[35*x**4-84*x**5+70*x**6-20*x**7,(140*x**3-420*x**4+420*x**5-140*x**6)/T,(420*x**2-1680*x**3+2100*x**4-840*x**5)/(T*T)]; }
+  const src=(which)=>(t)=> (which===2&&state.sc==='A')?[1,0,0]:ramp(t,state.T);
+  // 推迟偶极场（mu0/4pi=1，c=1）
+  function dip(s,t,rho,dz){ const r=Math.max(Math.hypot(rho,dz),1e-4), st=rho/r, ct=dz/r, [m,md,mdd]=s(t-r);
+    return [st*ct*(3*m/r**3+3*md/r**2+mdd/r), (3*ct*ct-1)*(m/r**3+md/r**2)+(ct*ct-1)*mdd/r, -st*(md/r**2+mdd/r)]; }
+
+  function fit(c,hAttr){ const dpr=window.devicePixelRatio||1, w=c.clientWidth;
+    let h; if(hAttr){ if(!c.dataset.h){c.dataset.h=hAttr; c.style.height=hAttr+'px';} h=+c.dataset.h; } else h=c.clientHeight||w;
+    if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+    const g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); return {g,w,h}; }
+  function rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255];}
+
+  // 地图
+  const NX=150, NZ=158, X0=-2.2, X1=2.2, Z0=-1.6, Z1=2.6;
+  const off=document.createElement('canvas'); off.width=NX; off.height=NZ; const og=off.getContext('2d'); const img=og.createImageData(NX,NZ);
+  function drawMap(t){
+    const c=$('map'),{g,w,h}=fit(c);
+    const s1=src(1), s2=src(2), pos=rgb(css('--pos')), neg=rgb(css('--neg')), bg=rgb(css('--panel')), d=img.data;
+    const G=new Float32Array(NX*NZ), mags=[];
+    for(let j=0;j<NZ;j++){ const z=Z1-(Z1-Z0)*(j+0.5)/NZ;
+      for(let i=0;i<NX;i++){ const x=X0+(X1-X0)*(i+0.5)/NX, rho=Math.abs(x);
+        const [b1r,,e1]=dip(s1,t,rho,z), [b2r,,e2]=dip(s2,t,rho,z-1);
+        const gz=-(e1*b2r+e2*b1r)/(4*Math.PI); G[j*NX+i]=gz; if(gz!==0) mags.push(Math.abs(gz)); } }
+    mags.sort((a,b)=>a-b); const ref=mags.length?mags[Math.floor(mags.length*0.9)]:1;   // 以当前画面第 90 百分位为满色
+    for(let k0=0;k0<NX*NZ;k0++){ const gz=G[k0], a=Math.min(1,Math.sqrt(Math.abs(gz)/ref))*0.92, col=gz>=0?pos:neg, k=k0*4;
+      d[k]=bg[0]+(col[0]-bg[0])*a; d[k+1]=bg[1]+(col[1]-bg[1])*a; d[k+2]=bg[2]+(col[2]-bg[2])*a; d[k+3]=255; }
+    og.putImageData(img,0,0); g.imageSmoothingEnabled=true; g.drawImage(off,0,0,w,h);
+    const X=x=>(x-X0)/(X1-X0)*w, Y=z=>(Z1-z)/(Z1-Z0)*h;
+    // 中间平面动量流条带
+    const fl=rgb(css('--flux'));
+    for(let i=0;i<120;i++){ const x=X0+(X1-X0)*(i+0.5)/120, rho=Math.abs(x);
+      const [b1r,b1z,e1]=dip(s1,t,rho,0.5), [b2r,b2z,e2]=dip(s2,t,rho,-0.5);
+      const Tzz=((b1z*b2z-b1r*b2r)-e1*e2)/(4*Math.PI);
+      const a=Math.min(1,Math.asinh(Math.abs(Tzz)*rho/0.02)/Math.asinh(40));
+      g.fillStyle=`rgba(${fl[0]},${fl[1]},${fl[2]},${0.15+0.85*a})`; g.fillRect(X(x)-w/240,Y(0.5)-3,w/120+0.5,6); }
+    g.strokeStyle=css('--flux'); g.setLineDash([5,4]); g.lineWidth=1; g.beginPath(); g.moveTo(0,Y(0.5)); g.lineTo(w,Y(0.5)); g.stroke();
+    // 前沿
+    g.strokeStyle=css('--muted'); g.lineWidth=1.2;
+    if(t>0){ g.beginPath(); g.arc(X(0),Y(0),t/(X1-X0)*w,0,Math.PI*2); g.stroke();
+      if(state.sc==='B'){ g.beginPath(); g.arc(X(0),Y(1),t/(X1-X0)*w,0,Math.PI*2); g.stroke(); } }
+    g.setLineDash([]);
+    // 线圈
+    const coil=(z,m,col,lab)=>{ const half=0.16/(X1-X0)*w; g.lineWidth=5; g.strokeStyle=col; g.globalAlpha=0.25+0.75*m;
+      g.beginPath(); g.moveTo(X(0)-half,Y(z)); g.lineTo(X(0)+half,Y(z)); g.stroke(); g.globalAlpha=1;
+      g.font='600 12px '+css('--body'); const txt=lab+'  电流 '+Math.round(m*100)+'%'; g.lineWidth=4; g.strokeStyle=css('--panel'); g.strokeText(txt,X(0)+half+6,Y(z)+4); g.fillStyle=col; g.fillText(txt,X(0)+half+6,Y(z)+4); };
+    coil(0,src(1)(t)[0],css('--c1'),'线圈 1'); coil(1,src(2)(t)[0],css('--c2'),'线圈 2');
+    g.fillStyle=css('--muted'); g.font='11px '+css('--mono'); g.fillText('d',X(0)-14,Y(0.5)-6);
+  }
+
+  // 曲线
+  function plot(id,series,ymin,ymax,ylab){
+    const c=$(id),{g,w,h}=fit(c,170), pad={l:36,r:10,t:8,b:22}; g.clearRect(0,0,w,h);
+    const t=cur.t, tmin=t[0], tmax=t[t.length-1];
+    const X=v=>pad.l+(v-tmin)/(tmax-tmin)*(w-pad.l-pad.r), Y=v=>h-pad.b-(v-ymin)/(ymax-ymin)*(h-pad.t-pad.b);
+    g.fillStyle=css('--plotbg'); g.fillRect(pad.l,pad.t,w-pad.l-pad.r,h-pad.t-pad.b);
+    g.strokeStyle=css('--grid'); g.lineWidth=1; g.fillStyle=css('--muted'); g.font='10.5px '+css('--mono');
+    const ystep=niceStep((ymax-ymin)/4);
+    for(let v=Math.ceil(ymin/ystep)*ystep; v<=ymax+1e-9; v+=ystep){ const y=Y(v); g.beginPath(); g.moveTo(pad.l,y); g.lineTo(w-pad.r,y); g.stroke(); g.textAlign='right'; g.fillText(fmt(v),pad.l-4,y+3); }
+    g.textAlign='center';
+    for(let v=0; v<=tmax; v+=1){ const x=X(v); g.fillText(v===0?'0':v+'τ',x,h-pad.b+13); }
+    // 关键时刻
+    [[0,'通电'],[0.5,''],[1,'']].forEach(([v])=>{ g.strokeStyle=css('--line'); g.setLineDash([3,3]); g.beginPath(); g.moveTo(X(v),pad.t); g.lineTo(X(v),h-pad.b); g.stroke(); g.setLineDash([]); });
+    g.strokeStyle=css('--muted'); g.beginPath(); g.moveTo(pad.l,Y(0)); g.lineTo(w-pad.r,Y(0)); g.stroke();
+    series.forEach(([arr,col,dash,wd])=>{ g.strokeStyle=col; g.lineWidth=wd||2; g.setLineDash(dash||[]); g.beginPath();
+      arr.forEach((v,i)=>{ const x=X(t[i]), y=Y(Math.max(ymin,Math.min(ymax,v))); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); g.setLineDash([]); });
+    const tn=tnow(); g.strokeStyle=css('--flux'); g.lineWidth=1.5; g.beginPath(); g.moveTo(X(tn),pad.t); g.lineTo(X(tn),h-pad.b); g.stroke();
+  }
+  function niceStep(x){ const p=Math.pow(10,Math.floor(Math.log10(x))), f=x/p; return (f<1.5?1:f<3?2:f<7?5:10)*p; }
+  function fmt(v){ return Math.abs(v)<1e-9?'0':(Math.abs(v)>=10?v.toFixed(0):Math.abs(v)>=1?v.toFixed(1):v.toFixed(2)); }
+  function range(arrs,minSpan){ let lo=Infinity,hi=-Infinity; arrs.forEach(a=>a.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v);}));
+    lo=Math.min(lo,0); hi=Math.max(hi,0); if(hi-lo<minSpan){ hi+= (minSpan-(hi-lo))/2; lo-=(minSpan-(hi-lo))/2; } const p=(hi-lo)*0.08; return [lo-p,hi+p]; }
+  function cumul(t,a){ const out=[0]; for(let i=1;i<a.length;i++) out.push(out[i-1]+0.5*(a[i]+a[i-1])*(t[i]-t[i-1])); return out; }
+
+  const tnow=()=>{ const t=cur?cur.t:[-0.5,4]; return t[0]+(t[t.length-1]-t[0])*state.frac; };
+
+  function stage(t){
+    const T=state.T, A=state.sc==='A';
+    let s;
+    if(!A){ s=['同步通电：作用与反作用每一刻都相等', 't 任意', '两个线圈的电流波形相同，推迟对双方完全对称。图 ① 中 F₁ 与 −F₂ 重合，F₁+F₂ 恒为零；图 ③ 的合计曲线恒为零：场中没有净的暂存。动量完全靠场的应力从一侧流到另一侧（图 ②）。上下两半的暂存量大小相等、符号相反，只是场在两侧分布的方式。']; }
+    else if(t<0) s=['通电之前','t < 0','线圈 2 已有恒定电流，线圈 1 没有电流。两者之间没有力，场中没有相互作用动量。'];
+    else if(t<0.5) s=['只有线圈 1 受力','0 < t < τ/2','线圈 1 一通电，就处在线圈 2 早已存在的磁场中，立刻被吸向线圈 2（F₁ > 0）。线圈 2 还不知道。线圈 1 得到的 +z 动量，由场在线圈 1 附近获得的等量 −z 动量平衡（图 ③ 下半变负）。'];
+    else if(t<1) s=['动量流穿过中间平面','τ/2 < t < τ','线圈 1 的变化以光速传到中间平面，动量开始穿过中间平面流向线圈 2（图 ②）。线圈 2 仍然没有受力，流过来的动量先存在上半空间的场里（图 ③ 上半变负）。'];
+    else if(t<1+T+0.3) s=['线圈 2 收到动量','τ < t < τ + T','变化到达线圈 2，它开始被吸向线圈 1。场把先前暂存的动量交给线圈 2，所以 −F₂ 会短暂超过稳态值（图 ①），把账补齐。图 ④ 中两条累计冲量曲线由分开变为重合。'];
+    else s=['稳态：动量持续流过，场中不存','t > τ + T','两个电流都不再变化，电场为零，场中不再暂存动量（图 ③ 回到零），但动量仍以 F₀ 的速率持续穿过中间平面（图 ②）：这是磁场线的张力，即传导。累计冲量相等，总动量守恒。'];
+    $('stName').textContent=s[0]; $('stWhen').textContent=s[1]; $('stText').textContent=s[2];
+  }
+
+  function select(){ if(!DATA)return; cur=DATA.cases.find(c=>c.scenario===state.sc&&Math.abs(c.T-state.T)<1e-9);
+    const t=cur.t; cur.sum=cur.F1.map((v,i)=>v+cur.F2[i]); cur.mF2=cur.F2.map(v=>-v); cur.mflux=cur.flux.map(v=>-v);
+    cur.Ptot=cur.P_up.map((v,i)=>v+cur.P_low[i]); cur.J1=cumul(t,cur.F1); cur.J2=cumul(t,cur.mF2);
+    $('check').innerHTML=`本组最大残差：上半 <b>${cur.max_res_up.toFixed(4)}</b> F₀，下半 <b>${cur.max_res_low.toFixed(4)}</b> F₀，全空间 <b>${cur.max_res_tot.toFixed(4)}</b> F₀；对照：最大瞬时不平衡 |F₁+F₂| = <b>${cur.max_imbalance.toFixed(3)}</b> F₀。稳态时过中线动量流 = <b>${(-cur.final_flux).toFixed(4)}</b> F₀。`;
+  }
+  function render(){
+    const t=tnow(); $('tOut').textContent='t = '+t.toFixed(2)+'τ'; $('time').value=Math.round(state.frac*1000);
+    drawMap(t); stage(t);
+    if(!cur) return;
+    const rF=range([cur.F1,cur.mF2,cur.sum],2.2); plot('cF',[[cur.sum,css('--sum'),[4,3],1.5],[cur.F1,css('--c1')],[cur.mF2,css('--c2'),[6,3]]],rF[0],rF[1]);
+    const rPhi=range([cur.mflux],1.2); plot('cPhi',[[cur.mflux,css('--flux'),null,2.2]],rPhi[0],rPhi[1]);
+    const rP=range([cur.P_low,cur.P_up,cur.Ptot],0.2); plot('cP',[[cur.P_low,css('--c1')],[cur.P_up,css('--c2'),[6,3]],[cur.Ptot,css('--field'),null,2.4]],rP[0],rP[1]);
+    const rJ=range([cur.J1,cur.J2],1); plot('cJ',[[cur.J1,css('--c1')],[cur.J2,css('--c2'),[6,3]]],rJ[0],rJ[1]);
+  }
+
+  let last=null;
+  function tick(ts){ if(!state.playing){last=null;return;} if(last!==null){ state.frac+=(ts-last)/9000; if(state.frac>1){state.frac=1; setPlay(false);} } last=ts; render(); requestAnimationFrame(tick); }
+  function setPlay(on){ state.playing=on; $('play').setAttribute('aria-pressed',on); $('play').textContent=on?'暂停':'播放'; if(on){ if(state.frac>=1)state.frac=0; requestAnimationFrame(tick);} }
+  $('play').addEventListener('click',()=>setPlay(!state.playing));
+  $('time').addEventListener('input',e=>{ setPlay(false); state.frac=e.target.value/1000; render(); });
+  function setSc(s){ state.sc=s; $('sA').setAttribute('aria-pressed',s==='A'); $('sB').setAttribute('aria-pressed',s==='B'); select(); render(); }
+  $('sA').addEventListener('click',()=>setSc('A')); $('sB').addEventListener('click',()=>setSc('B'));
+  document.querySelectorAll('[data-T]').forEach(b=>b.addEventListener('click',()=>{ state.T=+b.dataset.T;
+    document.querySelectorAll('[data-T]').forEach(x=>x.setAttribute('aria-pressed',x===b)); select(); render(); }));
+  window.addEventListener('resize',render);
+  try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render); }catch(e){}
+  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(render);
+
+  // 初始时间：t = 0.75τ（动量正在穿过中间平面）
+  state.frac=(0.75+0.5)/(1+3.5);
+  render();
+  fetch('results.json').then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{ DATA=j; select(); render(); if(!reduce) {} })
+    .catch(e=>{ $('check').innerHTML='<span class="err">没有载入计算结果（'+e.message+'）。左侧场图仍可使用。</span>'; });
+})();
+</script>
