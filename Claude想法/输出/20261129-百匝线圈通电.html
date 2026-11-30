@@ -1,0 +1,250 @@
+<title>百匝线圈的通电过程</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版式：沿用本项目演示页的实验记录本风格。上：控制与时间；左：绕组截面与逐匝电流；右：测点磁场与对数时间轴上的曲线。 */
+:root{
+  --bg:#f4f5f2; --panel:#ffffff; --ink:#1b2128; --muted:#5d6670; --line:#d9ddd6; --grid:#eceee9;
+  --pos:#c2410c; --neg:#1d5fb8; --c1:#1d5fb8; --c2:#c2410c; --flux:#6d28d9; --field:#0f766e; --plotbg:#fafaf8; --band:#f0ede4; --warn:#b45309;
+  --display:"Noto Serif SC","Songti SC","STSong",serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101417; --panel:#171d22; --ink:#e7ebee; --muted:#97a2ab; --line:#2b343c; --grid:#1f272e;
+  --pos:#fb8a5b; --neg:#62a3ff; --c1:#62a3ff; --c2:#fb8a5b; --flux:#b794ff; --field:#3fd2bd; --plotbg:#131a1f; --band:#1d2228; --warn:#f0b35a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101417; --panel:#171d22; --ink:#e7ebee; --muted:#97a2ab; --line:#2b343c; --grid:#1f272e;
+  --pos:#fb8a5b; --neg:#62a3ff; --c1:#62a3ff; --c2:#fb8a5b; --flux:#b794ff; --field:#3fd2bd; --plotbg:#131a1f; --band:#1d2228; --warn:#f0b35a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--display);font-size:clamp(1.5rem,3vw,2.1rem);margin:0;letter-spacing:.02em;text-wrap:balance}
+header p{margin:.3rem 0 0;color:var(--muted);max-width:82ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.label{font-size:.75rem;letter-spacing:.08em;color:var(--muted)}
+button{font:inherit;font-size:.88rem;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--flux);outline-offset:2px}
+.tline{flex:1 1 320px;display:flex;gap:10px;align-items:center;min-width:0}
+.tline input{flex:1;min-width:0;accent-color:var(--flux)}
+output{font-family:var(--mono);font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:920px){.main{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+figcaption{font-size:.8rem;color:var(--muted);margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:center}
+.legend{display:flex;gap:12px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:3px;border-radius:2px;display:inline-block}
+canvas{display:block;width:100%;max-width:100%}
+.stage{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--flux);border-radius:8px;padding:12px 14px}
+.stage .when{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.stage h2{font-family:var(--display);font-size:1.12rem;margin:.1rem 0 0}
+.stage p{margin:.4rem 0 0}
+.gauge{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:center}
+@media (max-width:520px){.gauge{grid-template-columns:minmax(0,1fr)}}
+.big{font-family:var(--mono);font-size:clamp(1.5rem,4vw,2.2rem);font-variant-numeric:tabular-nums;line-height:1.1}
+.big small{font-size:.9rem;color:var(--muted)}
+.meter{height:10px;border-radius:5px;background:var(--grid);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--field);width:0}
+.kv{font-family:var(--mono);font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:8px;font-variant-numeric:tabular-nums}
+.kv b{color:var(--ink);font-weight:600}
+.note{font-size:.84rem;color:var(--muted);margin:0;max-width:92ch}
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.notes h3{font-family:var(--display);font-size:1rem;margin:0}
+.err{color:var(--pos)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>百匝线圈的通电过程</h1>
+    <p>直径 1 m、100 匝的线圈，接到使最终电流为 10 A 的直流电源上（约 37 V，线圈电阻约 3.7 Ω）。从合上开关后 10 纳秒到 100 毫秒，逐匝计算每一匝中的电流，以及离线圈中心 10 cm 处的磁场。时间轴是对数的：每一格是前一格的 10 倍。</p>
+  </header>
+
+  <section class="bar" aria-label="参数">
+    <div class="grp"><span class="label">绕法</span><button id="g-bundle" data-g="bundle">紧密多层绕组（10 层 × 10 匝）</button><button id="g-solenoid" data-g="solenoid">单层螺线管（匝距 3 mm）</button></div>
+    <div class="grp"><span class="label">测点</span><button data-p="axis10" id="p-axis">轴上，离中心 10 cm</button><button data-p="plane10" id="p-plane">线圈平面内，离中心 10 cm</button></div>
+    <div class="grp"><span class="label">磁场纵轴</span><button data-y="lin" id="y-lin">线性</button><button data-y="log" id="y-log">对数</button></div>
+  </section>
+
+  <section class="bar" aria-label="时间">
+    <button id="play">播放</button>
+    <div class="tline"><input id="t" type="range" min="0" max="560" step="1" value="200" aria-label="时间（对数）"><output id="ot"></output></div>
+    <span class="label">速度</span><button data-sp="0.5">慢</button><button data-sp="1">中</button><button data-sp="2.5">快</button>
+  </section>
+
+  <p id="loaderr" class="err" hidden>数据文件没有加载成功，请刷新页面。</p>
+
+  <div class="main">
+    <div class="col">
+      <div class="stage" aria-live="polite"><div class="when" id="sw"></div><h2 id="sh"></h2><p id="sp"></p></div>
+      <figure>
+        <figcaption><span id="xcap">绕组截面：每一格是一匝，颜色表示这一匝此刻的电流</span>
+          <span class="legend"><span><span class="sw" style="background:var(--pos)"></span>与最终方向相同</span><span><span class="sw" style="background:var(--neg)"></span>反向</span></span></figcaption>
+        <canvas id="xs" aria-label="绕组截面"></canvas>
+      </figure>
+      <figure>
+        <figcaption><span>沿绕组的电流分布（横轴：从接电源的第 1 匝到接地的第 100 匝）</span><span class="label">对称对数纵轴</span></figcaption>
+        <canvas id="bars" aria-label="各匝电流柱状图"></canvas>
+      </figure>
+    </div>
+    <div class="col">
+      <figure>
+        <figcaption><span id="pcap">测点磁场</span></figcaption>
+        <div class="gauge">
+          <canvas id="sketch" aria-label="线圈与测点示意"></canvas>
+          <div><div class="big" id="bval">—</div><div class="meter"><i id="bmeter"></i></div>
+            <div class="kv" id="kv"></div></div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><span>测点磁场随时间（对数时间轴）</span>
+          <span class="legend"><span><span class="sw" style="background:var(--field)"></span>B（mT）</span><span><span class="sw" style="background:var(--muted)"></span>集总电感模型 10(1−e<sup>−t/τ</sup>)</span></span></figcaption>
+        <canvas id="bplot" aria-label="磁场随时间"></canvas>
+      </figure>
+      <figure>
+        <figcaption><span>电流随时间（对称对数纵轴）</span>
+          <span class="legend"><span><span class="sw" style="background:var(--ink)"></span>电源电流</span><span><span class="sw" style="background:var(--pos)"></span>第 1 匝</span><span><span class="sw" style="background:var(--flux)"></span>第 50 匝</span><span><span class="sw" style="background:var(--neg)"></span>第 100 匝</span></span></figcaption>
+        <canvas id="iplot" aria-label="电流随时间"></canvas>
+      </figure>
+    </div>
+  </div>
+
+  <section class="notes">
+    <h3>模型与近似</h3>
+    <p class="note">每一匝看作一个圆环电感，与其他 99 匝都有互感（共轴圆环的精确公式）；相邻导线之间有匝间电容（紧密绕组按 50 pF/m 估计，螺线管按平行导线公式），绕组表面的匝对周围环境有几皮法的电容；电源有 0.1 Ω 内阻和 1 μH 引线电感；每匝并联 3 kΩ 电阻代表高频损耗（估计值，决定振荡衰减快慢）。这是变压器绕组冲击分析中常用的逐匝集总参数模型，按线性电路精确求解。它把一匝内的电流看作处处相同，而电流沿一匝（3.14 m）传播需要约 10–25 ns，所以 30 ns 以内的结果只有定性意义。测点到导线的光速传播时间约 1.5 ns，远小于这一分辨率，磁场按每一时刻的各匝电流计算。电容、损耗等参数取决于实际绕法，数值只有量级意义。</p>
+  </section>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const S={g:'bundle',p:'axis10',y:'lin',i:200,playing:false,sp:1};
+let D=null,G=null,Icache={};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let C={};function readColors(){for(const k of ['bg','panel','ink','muted','line','grid','pos','neg','c1','c2','flux','field','plotbg','band','warn'])C[k]=css('--'+k);C.rP=rgb(C.plotbg);C.rPos=rgb(C.pos);C.rNeg=rgb(C.neg);}
+function rgb(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;const s=x.fillStyle;if(s[0]==='#')return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const m=s.match(/\d+/g);return m?m.slice(0,3).map(Number):[128,128,128];}
+function dec(b64){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Float32Array(u.buffer);}
+const NT=()=>D.times.length;
+const Ik=(i,k)=>G.I[i*100+k];
+// 对称对数：阈值 1 mA，满量程 10 A
+const SL=v=>Math.sign(v)*Math.log10(1+Math.abs(v)/1e-3)/Math.log10(1+10/1e-3);
+function fmtT(t){return t<1e-6?(t*1e9).toFixed(t<1e-8?1:0)+' ns':t<1e-3?(t*1e6).toFixed(t<1e-5?2:t<1e-4?1:0)+' μs':(t*1e3).toFixed(t<1e-2?2:t<1e-1?1:0)+' ms';}
+function fmtI(v){const a=Math.abs(v);return a<1e-3?(v*1e6).toFixed(0)+' μA':a<1?(v*1e3).toFixed(a<0.01?2:a<0.1?1:0)+' mA':v.toFixed(2)+' A';}
+function fmtB(b){const a=Math.abs(b);return a<1e-6?(b*1e9).toFixed(1)+' nT':a<1e-3?(b*1e6).toFixed(a<1e-5?2:1)+' μT':(b*1e3).toFixed(3)+' mT';}
+function setupCanvas(cv,ratio,minH,maxH){const W=cv.clientWidth||500;const H=Math.round(Math.min(maxH,Math.max(minH,W*ratio)));const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';return dpr;}
+function divColor(v){const u=Math.max(-1,Math.min(1,v));const a=C.rP,b=u>=0?C.rPos:C.rNeg,w=Math.abs(u);return `rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*w)).join(',')})`;}
+
+// ---- 绕组截面 ----
+function drawXS(){const cv=$('xs');const dpr=setupCanvas(cv,S.g==='bundle'?0.62:0.24,S.g==='bundle'?230:110,S.g==='bundle'?380:160);const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+  const i=S.i,pos=G.pos;c.font=`${10.5*dpr}px ${'Noto Sans SC, sans-serif'}`;c.fillStyle=C.muted;
+  let cell,cx;
+  if(S.g==='bundle'){const n=10,pad=34*dpr;const sz=Math.min((W-2*pad)/n,(H-2*pad)/n);const x0=(W-sz*n)/2,y0=(H-sz*n)/2+4*dpr;
+    // 层（径向）横排，轴向竖排
+    cx=k=>{const r=pos[k][0],z=pos[k][1];const layer=Math.round((r-0.5)/0.0015+4.5),ax=Math.round(z/0.0015+4.5);return [x0+(layer+.5)*sz,y0+(9-ax+.5)*sz];};
+    cell=sz;
+    c.textAlign='center';c.textBaseline='bottom';c.fillText('内层  ←  径向（第 1–10 层）  →  外层',W/2,y0-6*dpr);
+    c.save();c.translate(x0-10*dpr,y0+sz*n/2);c.rotate(-Math.PI/2);c.textBaseline='bottom';c.fillText('轴向',0,0);c.restore();
+  }else{const pad=20*dpr;const sz=(W-2*pad)/100;const y=H*0.46;cell=sz;
+    cx=k=>[pad+(k+.5)*sz,y];c.textAlign='center';c.textBaseline='top';c.fillText('轴向（螺线管长约 30 cm），左端第 1 匝接电源，右端第 100 匝接地',W/2,y+Math.max(sz,22*dpr)/2+10*dpr);}
+  const hgt=S.g==='bundle'?cell:Math.max(cell,22*dpr);
+  for(let k=0;k<100;k++){const [x,y]=cx(k);c.fillStyle=divColor(SL(Ik(i,k)));c.fillRect(x-cell/2+0.5*dpr,y-hgt/2+0.5*dpr,cell-1*dpr,hgt-1*dpr);}
+  // 绕线顺序
+  c.strokeStyle=C.muted;c.globalAlpha=.55;c.lineWidth=1*dpr;c.beginPath();for(let k=0;k<100;k++){const [x,y]=cx(k);k?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();c.globalAlpha=1;
+  for(const [k,txt] of [[0,'1'],[99,'100']]){const [x,y]=cx(k);c.fillStyle=C.ink;c.beginPath();c.arc(x,y,2.6*dpr,0,6.3);c.fill();
+    if(S.g==='bundle'){c.font=`600 ${10*dpr}px JetBrains Mono, monospace`;c.textAlign='center';c.textBaseline='top';c.fillText(txt,x,y+cell/2+2*dpr);}}
+  if(S.g==='solenoid'){const [x1,y1]=cx(0),[x2]=cx(99);c.font=`600 ${10*dpr}px JetBrains Mono, monospace`;c.textBaseline='bottom';c.fillStyle=C.ink;c.textAlign='left';c.fillText('1',x1-3*dpr,y1-hgt/2-3*dpr);c.textAlign='right';c.fillText('100',x2+3*dpr,y1-hgt/2-3*dpr);}
+}
+// ---- 柱状图 ----
+function drawBars(){const cv=$('bars');const dpr=setupCanvas(cv,0.42,170,260);const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+  const L=50*dpr,R=8*dpr,T=8*dpr,B=22*dpr,pw=W-L-R,ph=H-T-B;c.fillStyle=C.plotbg;c.fillRect(L,T,pw,ph);
+  const Y=v=>T+ph/2-SL(v)*ph/2;c.font=`${9.5*dpr}px JetBrains Mono, monospace`;c.textAlign='right';c.textBaseline='middle';
+  for(const v of [10,1,0.1,0.01,1e-3,0,-1e-3,-0.01,-0.1,-1,-10]){c.strokeStyle=v===0?C.muted:C.grid;c.lineWidth=dpr;c.beginPath();c.moveTo(L,Y(v));c.lineTo(L+pw,Y(v));c.stroke();
+    if(Math.abs(v)>=0.01||v===0)c.fillStyle=C.muted,c.fillText(v===0?'0':(Math.abs(v)>=1?v+' A':(v*1e3)+' mA'),L-4*dpr,Y(v));}
+  const bw=pw/100;for(let k=0;k<100;k++){const v=Ik(S.i,k);c.fillStyle=v>=0?C.pos:C.neg;const y0=Y(0),y1=Y(v);c.fillRect(L+k*bw+0.15*bw,Math.min(y0,y1),bw*0.7,Math.abs(y1-y0)||0.5);}
+  c.textAlign='center';c.textBaseline='top';c.fillStyle=C.muted;for(const k of [1,25,50,75,100])c.fillText(String(k),L+(k-.5)*bw,T+ph+5*dpr);}
+// ---- 示意图 ----
+function drawSketch(){const cv=$('sketch');const dpr=setupCanvas(cv,0.8,150,230);const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,Rm=Math.min(W,H)*0.4;c.lineWidth=3*dpr;c.strokeStyle=C.c1;c.font=`${10*dpr}px Noto Sans SC, sans-serif`;
+  const bfrac=Math.max(0,Math.min(1,G.B[S.p][S.i]/G.B[S.p][NT()-1]));
+  if(S.p==='plane10'){c.beginPath();c.arc(cx,cy,Rm,0,6.3);c.stroke();c.fillStyle=C.muted;c.textAlign='center';c.fillText('俯视：直径 1 m',cx,cy+Rm+14*dpr);
+    const px=cx+Rm*0.2;drawP(c,px,cy,dpr,bfrac);c.strokeStyle=C.muted;c.lineWidth=dpr;c.setLineDash([3*dpr,3*dpr]);c.beginPath();c.moveTo(cx,cy);c.lineTo(px,cy);c.stroke();c.setLineDash([]);c.fillStyle=C.muted;c.fillText('10 cm',(cx+px)/2,cy-8*dpr);}
+  else{c.beginPath();c.moveTo(cx-Rm,cy+Rm*0.1);c.lineTo(cx+Rm,cy+Rm*0.1);c.stroke();c.fillStyle=C.muted;c.textAlign='center';c.fillText('侧视：线圈截面（直径 1 m）',cx,cy+Rm*0.1+16*dpr);
+    c.strokeStyle=C.muted;c.lineWidth=dpr;c.setLineDash([3*dpr,3*dpr]);c.beginPath();c.moveTo(cx,cy+Rm*0.6);c.lineTo(cx,cy-Rm*0.9);c.stroke();c.setLineDash([]);
+    const py=cy+Rm*0.1-Rm*0.2;drawP(c,cx,py,dpr,bfrac);c.fillStyle=C.muted;c.textAlign='left';c.fillText('10 cm',cx+6*dpr,cy+Rm*0.1-Rm*0.1);}}
+function drawP(c,x,y,dpr,f){c.fillStyle=C.field;c.globalAlpha=.18+.5*f;c.beginPath();c.arc(x,y,(6+16*f)*dpr,0,6.3);c.fill();c.globalAlpha=1;c.beginPath();c.arc(x,y,3.5*dpr,0,6.3);c.fillStyle=C.ink;c.fill();c.textAlign='left';c.fillText('P',x+7*dpr,y-6*dpr);}
+// ---- 时间曲线 ----
+const LX=t=>(Math.log10(t)+8)/7;
+function axesT(c,L,T,pw,ph,dpr){c.fillStyle=C.plotbg;c.fillRect(L,T,pw,ph);
+  // 阶段色带
+  const st=stages();for(const s of st){if(s.shade){c.fillStyle=C.band;c.fillRect(L+LX(s.a)*pw,T,(LX(s.b)-LX(s.a))*pw,ph);}}
+  c.font=`${9.5*dpr}px JetBrains Mono, monospace`;c.textAlign='center';c.textBaseline='top';
+  const labs=['10 ns','100 ns','1 μs','10 μs','100 μs','1 ms','10 ms','100 ms'];
+  for(let d=0;d<=7;d++){const x=L+d/7*pw;c.strokeStyle=C.grid;c.lineWidth=dpr;c.beginPath();c.moveTo(x,T);c.lineTo(x,T+ph);c.stroke();c.fillStyle=C.muted;c.fillText(labs[d],Math.min(Math.max(x,L+18*dpr),L+pw-20*dpr),T+ph+4*dpr);}
+  c.fillStyle=C.warn;c.textAlign='left';c.fillText('<30 ns 仅定性',L+3*dpr,T+3*dpr);}
+function drawB(){const cv=$('bplot');const dpr=setupCanvas(cv,0.5,200,300);const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+  const L=56*dpr,R=10*dpr,T=8*dpr,B=22*dpr,pw=W-L-R,ph=H-T-B;axesT(c,L,T,pw,ph,dpr);
+  const ts=D.times,bs=G.B[S.p],bf=bs[bs.length-1];
+  let Y;c.font=`${9.5*dpr}px JetBrains Mono, monospace`;c.textAlign='right';c.textBaseline='middle';c.fillStyle=C.muted;
+  if(S.y==='lin'){const top=bf*1.12;Y=v=>T+ph*(1-v/top);for(const v of [0,0.25,0.5,0.75,1]){const b=v*bf;c.strokeStyle=C.grid;c.beginPath();c.moveTo(L,Y(b));c.lineTo(L+pw,Y(b));c.stroke();c.fillText((b*1e3).toFixed(2),L-4*dpr,Y(b));}}
+  else{const lo=-10,hi=-2.5;Y=v=>T+ph*(1-(Math.log10(Math.max(Math.abs(v),1e-12))-lo)/(hi-lo));
+    for(let e=-10;e<=-3;e++){c.strokeStyle=C.grid;c.beginPath();c.moveTo(L,Y(10**e));c.lineTo(L+pw,Y(10**e));c.stroke();c.fillText(['0.1 nT','1 nT','10 nT','0.1 μT','1 μT','10 μT','0.1 mT','1 mT'][e+10],L-4*dpr,Y(10**e));}}
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  // 集总模型
+  const tau=G.tau_ms*1e-3;c.strokeStyle=C.muted;c.lineWidth=1.3*dpr;c.setLineDash([5*dpr,4*dpr]);c.beginPath();
+  ts.forEach((t,i)=>{const v=bf*(1-Math.exp(-t/tau));const x=L+LX(t)*pw,y=Y(v);i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();c.setLineDash([]);
+  c.strokeStyle=C.field;c.lineWidth=2*dpr;c.beginPath();ts.forEach((t,i)=>{const x=L+LX(t)*pw,y=Y(S.y==='log'?Math.abs(bs[i]):bs[i]);i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();
+  c.restore();
+  const x=L+LX(ts[S.i])*pw;c.strokeStyle=C.ink;c.lineWidth=1.3*dpr;c.beginPath();c.moveTo(x,T);c.lineTo(x,T+ph);c.stroke();
+  c.fillStyle=C.muted;c.textAlign='left';c.textBaseline='bottom';c.font=`${9.5*dpr}px Noto Sans SC, sans-serif`;if(S.y==='log')c.fillText('对数纵轴画的是 |B|',L+4*dpr,T+ph-4*dpr);}
+function drawI(){const cv=$('iplot');const dpr=setupCanvas(cv,0.5,200,300);const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+  const L=56*dpr,R=10*dpr,T=8*dpr,B=22*dpr,pw=W-L-R,ph=H-T-B;axesT(c,L,T,pw,ph,dpr);
+  const Y=v=>T+ph/2-SL(v)*ph/2*0.95;c.font=`${9.5*dpr}px JetBrains Mono, monospace`;c.textAlign='right';c.textBaseline='middle';
+  for(const v of [10,0.1,1e-3,0,-1e-3,-0.1]){c.strokeStyle=v===0?C.muted:C.grid;c.lineWidth=dpr;c.beginPath();c.moveTo(L,Y(v));c.lineTo(L+pw,Y(v));c.stroke();c.fillStyle=C.muted;c.fillText(v===0?'0':Math.abs(v)>=1?v+' A':(v*1e3)+' mA',L-4*dpr,Y(v));}
+  const ts=D.times;const line=(get,col,w)=>{c.strokeStyle=col;c.lineWidth=w*dpr;c.beginPath();ts.forEach((t,i)=>{const x=L+LX(t)*pw,y=Y(get(i));i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();};
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  line(i=>Ik(i,99),C.neg,1.3);line(i=>Ik(i,49),C.flux,1.3);line(i=>Ik(i,0),C.pos,1.3);line(i=>G.Is[i],C.ink,1.8);c.restore();
+  const x=L+LX(ts[S.i])*pw;c.strokeStyle=C.ink;c.lineWidth=1.3*dpr;c.beginPath();c.moveTo(x,T);c.lineTo(x,T+ph);c.stroke();}
+// ---- 阶段 ----
+function stages(){const tau=G.tau_ms*1e-3,dec=G.decay_us*1e-6;const tw=S.g==='solenoid'?2e-6:1e-6;const tr=Math.min(5*dec,tau/5);
+  return [{a:1e-8,b:3e-8,shade:true,k:'res'},{a:3e-8,b:tw,shade:false,k:'wave'},{a:tw,b:tr,shade:true,k:'ring'},{a:tr,b:5*tau,shade:false,k:'lr'},{a:5*tau,b:0.1,shade:true,k:'ss'}];}
+function stageText(t){const st=stages().find(s=>t>=s.a&&t<=s.b)||stages()[4];const tau=G.tau_ms;const sol=S.g==='solenoid';
+  const T={res:['合上开关之后的最初 30 ns','这一段只有定性意义：电流沿一匝导线（3.14 m）传播就要约 10–25 ns，而模型把每一匝内的电流看作处处相同。真实情况是电流前沿从电源端沿导线推进，测点在前沿经过附近导线约 1.5 ns 后才感受到它的磁场。'],
+    wave:sol?['电流沿绕组一匝一匝地推进','单层螺线管的各匝在空间上分得开，相互之间只靠相邻匝的电容和互感耦合。电流前沿从接电源的第 1 匝出发，大约每 8 ns 推进一匝（截面图中颜色从左向右扩散），同时也有电流经过对地电容从接地的一端进入。这时各匝电流只有几到几十毫安，方向有正有负，测点磁场在微特斯拉以下。']
+      :['各匝几乎同时出现电流，方向杂乱','紧密绕组中每一匝都紧贴着其他匝，匝间电容把电压阶跃在几十纳秒内传遍整个绕组，所有匝几乎同时出现电流，大小在几十到几百毫安，方向正负交错。它们产生的磁场大部分相互抵消，测点磁场在微特斯拉以下。这时谈不上"一圈一圈按顺序建立"。'],
+    ring:['自谐振振荡，各匝电流逐渐一致',`绕组的电感和匝间电容构成谐振电路，电流以约 ${G.f0_kHz.toFixed(0)} kHz 的频率来回振荡，振荡在约 ${G.decay_us.toFixed(0)} μs 内衰减（衰减快慢取决于损耗，图中按估计值计算）。与此同时，所有匝的电流越来越接近同一个值，线圈开始像一个整体电感那样工作。`],
+    lr:['所有匝电流相同，按 L/R 指数上升',`此后每一匝的电流都相同，满足 L dI/dt = V − IR，即 I = 10(1 − e^(−t/τ)) A，时间常数 τ = L/R ≈ ${tau.toFixed(1)} ms（电感约 ${G.L_mH.toFixed(1)} mH）。测点磁场与电流成正比，与集总电感模型的虚线重合。磁场的建立速度不是由光速决定，而是由电源电压对电感的充磁速度决定：100 匝的磁通需要电源用约 ${tau.toFixed(1)} ms 来"推"进去。`],
+    ss:['稳态','电流 10 A，测点磁场达到稳定值。磁场储能约 ½LI²，全部由电源在建立过程中提供。']}[st.k];
+  $('sw').textContent=`t = ${fmtT(t)}`;$('sh').textContent=T[0];$('sp').textContent=T[1];}
+// ---- 整体刷新 ----
+function render(){if(!G)return;const t=D.times[S.i];$('ot').textContent=fmtT(t);$('t').value=S.i;
+  const b=G.B[S.p][S.i],bf=G.B[S.p][NT()-1];$('bval').innerHTML=`${fmtB(b)} <small>/ 最终 ${(bf*1e3).toFixed(3)} mT</small>`;$('bmeter').style.width=Math.max(0,Math.min(100,b/bf*100))+'%';
+  let mean=0,mx=-1e9,mn=1e9;for(let k=0;k<100;k++){const v=Ik(S.i,k);mean+=v/100;mx=Math.max(mx,v);mn=Math.min(mn,v);}
+  $('kv').innerHTML=`<span>占最终值 <b>${(b/bf*100).toFixed(b/bf<0.01?3:1)}%</b></span><span>电源电流 <b>${fmtI(G.Is[S.i])}</b></span><span>各匝平均 <b>${fmtI(mean)}</b></span><span>各匝最大 / 最小 <b>${fmtI(mx)}</b> / <b>${fmtI(mn)}</b></span>`;
+  $('pcap').textContent=S.p==='axis10'?'测点 P：轴上，离线圈中心 10 cm':'测点 P：线圈平面内，离中心 10 cm';
+  stageText(t);drawXS();drawBars();drawSketch();drawB();drawI();}
+function sync(){document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===S.g));document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===S.p));
+  document.querySelectorAll('[data-y]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.y===S.y));document.querySelectorAll('[data-sp]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sp===S.sp));
+  $('play').textContent=S.playing?'暂停':'播放';$('play').setAttribute('aria-pressed',S.playing);}
+function useGeom(){const g=D.geom[S.g];if(!Icache[S.g])Icache[S.g]=dec(g.I_b64);G=Object.assign({},g,{I:Icache[S.g]});}
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.g=b.dataset.g;useGeom();sync();render();});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.p=b.dataset.p;sync();render();});
+document.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{S.y=b.dataset.y;sync();render();});
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.sp=+b.dataset.sp;sync();});
+$('t').oninput=e=>{S.i=+e.target.value;S.playing=false;sync();render();};
+$('play').onclick=()=>{S.playing=!S.playing;if(S.playing&&S.i>=NT()-1)S.i=0;acc=S.i;last=performance.now();sync();};
+let last=performance.now(),acc=0;
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(S.playing&&D){acc+=dt*S.sp*28;const ni=Math.min(NT()-1,Math.floor(acc));if(ni!==S.i){S.i=ni;render();}if(S.i>=NT()-1){S.playing=false;sync();}}requestAnimationFrame(loop);}
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,120);});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readColors();render();});}catch(e){}
+new MutationObserver(()=>{readColors();render();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+readColors();sync();
+fetch('20261129-coil100.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{D=d;useGeom();
+  // 首帧停在 1 μs 附近（逐匝/杂乱阶段）
+  S.i=D.times.findIndex(t=>t>=1e-6);acc=S.i;render();requestAnimationFrame(loop);}).catch(()=>{$('loaderr').hidden=false;});
+})();
+</script>
