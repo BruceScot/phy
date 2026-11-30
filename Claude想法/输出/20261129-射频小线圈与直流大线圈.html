@@ -1,0 +1,210 @@
+<title>射频小线圈与直流大线圈</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版式：沿用本项目演示页的实验记录本风格。左：子午面上小线圈的推迟场；右：阶段说明、读数和受力曲线。 */
+:root{
+  --bg:#f4f5f2; --panel:#ffffff; --ink:#1b2128; --muted:#5d6670; --line:#d9ddd6; --grid:#eceee9;
+  --pos:#c2410c; --neg:#1d5fb8; --c1:#c2410c; --c2:#1d5fb8; --flux:#6d28d9; --field:#0f766e; --plotbg:#fafaf8; --hot:#e0a100;
+  --display:"Noto Serif SC","Songti SC","STSong",serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101417; --panel:#171d22; --ink:#e7ebee; --muted:#97a2ab; --line:#2b343c; --grid:#1f272e;
+  --pos:#fb8a5b; --neg:#62a3ff; --c1:#fb8a5b; --c2:#62a3ff; --flux:#b794ff; --field:#3fd2bd; --plotbg:#131a1f; --hot:#ffd24a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101417; --panel:#171d22; --ink:#e7ebee; --muted:#97a2ab; --line:#2b343c; --grid:#1f272e;
+  --pos:#fb8a5b; --neg:#62a3ff; --c1:#fb8a5b; --c2:#62a3ff; --flux:#b794ff; --field:#3fd2bd; --plotbg:#131a1f; --hot:#ffd24a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--display);font-size:clamp(1.5rem,3vw,2.1rem);margin:0;letter-spacing:.02em;text-wrap:balance}
+header p{margin:.3rem 0 0;color:var(--muted);max-width:84ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.label{font-size:.75rem;letter-spacing:.08em;color:var(--muted)}
+button{font:inherit;font-size:.88rem;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--flux);outline-offset:2px}
+input[type=range]{accent-color:var(--flux)}
+output{font-family:var(--mono);font-size:.85rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tline{flex:1 1 320px;display:flex;gap:10px;align-items:center;min-width:0}
+.tline input{flex:1;min-width:0}
+.main{display:grid;grid-template-columns:minmax(0,0.95fr) minmax(0,1.05fr);gap:14px}
+@media (max-width:920px){.main{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+figcaption{font-size:.8rem;color:var(--muted);margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:center}
+.legend{display:flex;gap:12px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:3px;border-radius:2px;display:inline-block}
+canvas{display:block;width:100%;max-width:100%}
+.stage{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--flux);border-radius:8px;padding:12px 14px}
+.stage .when{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.stage h2{font-family:var(--display);font-size:1.12rem;margin:.1rem 0 0}
+.stage p{margin:.4rem 0 0}
+.read{font-family:var(--mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:.5rem}
+.read b{color:var(--ink);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat .k{font-size:.75rem;color:var(--muted);letter-spacing:.04em}
+.stat .v{font-family:var(--mono);font-size:1.15rem;font-variant-numeric:tabular-nums}
+.note{font-size:.84rem;color:var(--muted);margin:0;max-width:92ch}
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.notes h3{font-family:var(--display);font-size:1rem;margin:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>射频小线圈与直流大线圈</h1>
+    <p>小线圈（单匝，直径 10 cm）通正弦电流，峰值 10 A；大线圈（100 匝，直径 20 cm）始终通 10 A 直流；两者同轴，相距 10 cm。左图是小线圈产生的推迟场在子午面上的分布（大线圈的直流磁场不随时间变化，没有画出）；右图是两线圈受力随时间的变化。力以"被拉向对方"为正。</p>
+  </header>
+
+  <section class="bar" aria-label="参数">
+    <div class="grp"><span class="label">频率</span><button data-f="750">750 MHz</button><button data-f="300">300 MHz</button><button data-f="75">75 MHz（近似准静态）</button></div>
+    <div class="grp"><span class="label">接通方式</span><button data-on="step">突然接通</button><button data-on="ramp">平滑接通</button></div>
+    <div class="grp" id="gR"><span class="label">接通用时</span><input id="nr" type="range" min="0.5" max="10" step="0.5" value="4"><output id="onr"></output></div>
+    <div class="grp"><span class="label">场图</span><button data-v="B">|B| 与方向</button><button data-v="Bz">B<sub>z</sub></button><button data-v="E">感应电场</button></div>
+  </section>
+
+  <section class="bar" aria-label="时间">
+    <button id="play">播放</button>
+    <div class="tline"><input id="t" type="range" min="0" max="1000" step="1" value="0" aria-label="时间"><output id="ot"></output></div>
+    <span class="label">速度</span><button data-sp="0.3">慢</button><button data-sp="1">中</button><button data-sp="3">快</button>
+  </section>
+
+  <section class="stats" aria-label="稳态结果">
+    <div class="stat"><div class="k">准静态力幅度 F₀</div><div class="v">2.48 mN</div></div>
+    <div class="stat"><div class="k">稳态：小线圈受力幅度</div><div class="v" id="s1">—</div></div>
+    <div class="stat"><div class="k">稳态：大线圈受力幅度</div><div class="v" id="s2">—</div></div>
+    <div class="stat"><div class="k">大线圈受力落后于小线圈电流</div><div class="v" id="s3">—</div></div>
+    <div class="stat"><div class="k">光从小线圈导线传到大线圈导线</div><div class="v">0.373–0.601 ns</div></div>
+  </section>
+
+  <div class="main">
+    <figure>
+      <figcaption><span>子午面：小线圈的推迟场</span>
+        <span class="legend"><span><span class="sw" style="background:var(--c1)"></span>小线圈（射频）</span><span><span class="sw" style="background:var(--c2)"></span>大线圈（直流）</span><span><span class="sw" style="background:var(--hot)"></span>接通前沿（距导线 c·t）</span></span></figcaption>
+      <canvas id="map" aria-label="场分布图"></canvas>
+      <p class="note" id="mapnote" style="margin-top:6px"></p>
+    </figure>
+    <div class="col">
+      <div class="stage" aria-live="polite"><div class="when" id="sw"></div><h2 id="sh"></h2><p id="sp"></p><div class="read" id="read"></div></div>
+      <figure>
+        <figcaption><span>小线圈电流（上）与两线圈受力（下）</span>
+          <span class="legend"><span><span class="sw" style="background:var(--c1)"></span>小线圈受力 f₁</span><span><span class="sw" style="background:var(--c2)"></span>大线圈受力 f₂</span><span><span class="sw" style="background:var(--flux)"></span>f₁ − f₂</span><span><span class="sw" style="background:var(--muted)"></span>f₂ 一个周期的平均</span></span></figcaption>
+        <canvas id="plot" aria-label="电流与受力曲线"></canvas>
+      </figure>
+    </div>
+  </div>
+
+  <section class="notes">
+    <h3>模型与近似</h3>
+    <p class="note">小线圈的电流假定沿圆周处处相同（750 MHz 时周长已达 0.79 个波长，实际需要把环分成多段、每段串电容才能做到）。磁场用 Jefimenko 公式对小线圈逐段积分，对给定电流精确；感应电场只画了由电流变化产生的部分，未包括环上电荷的电场。大线圈受力 = 小线圈的推迟磁场对 100 匝直流电流的洛伦兹力，100 匝看作位于同一位置；小线圈受力 = 大线圈的静磁场对小线圈电流的力，没有推迟。没有计入大线圈导体中被射频场感应出的射频电流（估计带来亚微牛的平均排斥力）和辐射压力（微牛量级），详见配套文档。</p>
+  </section>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+// 单位：长度 = 小线圈半径 a1 = 5 cm，时间 = a1/c ≈ 0.16678 ns
+const U_NS=0.05/2.998e8*1e9, A2=2, D=2, NSEG=360;
+const S={f:750,on:'ramp',nr:4,v:'B',t:0,playing:true,sp:1};
+try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)S.playing=false;}catch(e){}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function rgb(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle=c;const s=x.fillStyle;if(s[0]==='#')return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const m=s.match(/\d+/g);return m?m.slice(0,3).map(Number):[128,128,128];}
+let C={};function readColors(){for(const k of ['bg','panel','ink','muted','line','grid','pos','neg','c1','c2','flux','field','plotbg','hot'])C[k]=css('--'+k);C.rP=rgb(C.plotbg);C.rF=rgb(C.field);C.rH=rgb(C.hot);C.rPos=rgb(C.pos);C.rNeg=rgb(C.neg);}
+const per=()=>1e3/S.f/U_NS, om=()=>2*Math.PI/per(), Tr=()=>S.on==='step'?0:S.nr*per();
+function sm(x){if(x<=0)return [0,0];if(x>=1)return [1,0];const x3=x*x*x,x4=x3*x;return [35*x4-84*x4*x+70*x4*x*x-20*x4*x3,140*x3-420*x4+420*x4*x-140*x4*x*x];}
+function cur(t){if(t<=0)return [0,0];const w=om();let e=1,de=0;const T=Tr();if(T>0){const s=sm(t/T);e=s[0];de=s[1]/T;}
+  return [e*Math.sin(w*t),de*Math.sin(w*t)+e*w*Math.cos(w*t)];}
+// 大线圈上一点 (A2, 0, D) 到小线圈各段的距离与权重
+const Rj=[],Wj=[];let Wsum=0;for(let j=0;j<NSEG;j++){const p=(j+.5)*2*Math.PI/NSEG;const R=Math.hypot(A2-Math.cos(p),Math.sin(p),D);Rj.push(R);Wj.push(Math.cos(p));Wsum+=Math.cos(p)/R**3;}
+function f2(t){let s=0;for(let j=0;j<NSEG;j++){const [I,dI]=cur(t-Rj[j]);s+=(I/Rj[j]**3+dI/Rj[j]**2)*Wj[j];}return s/Wsum;}
+const f1=t=>cur(t)[0];
+function steady(){const w=om();let re=0,im=0;for(let j=0;j<NSEG;j++){const R=Rj[j];const ar=1/R**3,ai=-w/R**2;const cr=Math.cos(w*R),ci=Math.sin(w*R);re+=(ar*cr-ai*ci)*Wj[j];im+=(ar*ci+ai*cr)*Wj[j];}
+  re/=Wsum;im/=Wsum;return {amp:Math.hypot(re,im),lag:Math.atan2(im,re)};}
+const Rmin=Math.min(...Rj),Rmax=Math.max(...Rj);
+function span(){return [-0.3/U_NS,Tr()+5*per()+Rmax+0.5];}
+// ---- 场图 ----
+const map=$('map'),mc=map.getContext('2d');let box,nx,nz,Bx,Bz,Ey,off,oc,img;const NS=36,cj=[],sj2=[];for(let j=0;j<NS;j++){const p=(j+.5)*Math.PI/NS;cj.push(Math.cos(p));sj2.push(Math.sin(p)**2);}const WJ=2*Math.PI/NS;
+function setupMap(){box={x0:-3.3,x1:3.3,z0:-1.8,z1:3.6};const W=map.clientWidth||600;const asp=(box.z1-box.z0)/(box.x1-box.x0);const H=Math.round(W*asp);const dpr=Math.min(2,window.devicePixelRatio||1);
+  map.width=Math.round(W*dpr);map.height=Math.round(H*dpr);map.style.height=H+'px';nx=Math.max(70,Math.min(120,Math.round(W/5)));nz=Math.round(nx*asp);
+  Bx=new Float32Array(nx*nz);Bz=new Float32Array(nx*nz);Ey=new Float32Array(nx*nz);off=document.createElement('canvas');off.width=nx;off.height=nz;oc=off.getContext('2d');img=oc.createImageData(nx,nz);}
+function field(t){for(let iz=0;iz<nz;iz++){const z=box.z1-(iz+.5)/nz*(box.z1-box.z0),z2=z*z;for(let ix=0;ix<nx;ix++){const x=box.x0+(ix+.5)/nx*(box.x1-box.x0);let bx=0,bz=0,ey=0;
+  for(let j=0;j<NS;j++){const rx=x-cj[j];let R=Math.sqrt(rx*rx+sj2[j]+z2);if(R<0.06)R=0.06;const [I,dI]=cur(t-R);const a=(I/(R*R)+dI/R)/R*WJ;bx+=a*cj[j]*z;bz+=a*(1-x*cj[j]);ey+=-dI/R*cj[j]*WJ;}
+  const i=iz*nx+ix;Bx[i]=bx;Bz[i]=bz;Ey[i]=ey;}}}
+const lerp=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
+const seq=u=>{u=Math.max(0,Math.min(1,u));return u<.6?lerp(C.rP,C.rF,u/.6):lerp(C.rF,C.rH,(u-.6)/.4);};
+const div=v=>{const u=Math.max(-1,Math.min(1,v));return u>=0?lerp(C.rP,C.rPos,u):lerp(C.rP,C.rNeg,-u);};
+const symlog=(v,s)=>Math.sign(v)*Math.log10(1+Math.abs(v)/s)/Math.log10(1+1/s);
+function drawMap(t){field(t);const Bc=2*Math.PI,Ec=Bc*om()*0.6;const d=img.data;
+  for(let i=0;i<nx*nz;i++){let c;if(S.v==='B'){c=seq((Math.log10(Math.hypot(Bx[i],Bz[i])/Bc+1e-9)+2.6)/2.9);}else if(S.v==='Bz')c=div(symlog(Bz[i]/Bc,0.01));else c=div(symlog(Ey[i]/Ec,0.01));d[4*i]=c[0];d[4*i+1]=c[1];d[4*i+2]=c[2];d[4*i+3]=255;}
+  oc.putImageData(img,0,0);const W=map.width,H=map.height;mc.imageSmoothingEnabled=true;mc.drawImage(off,0,0,W,H);
+  const sx=x=>(x-box.x0)/(box.x1-box.x0)*W,sz=z=>(box.z1-z)/(box.z1-box.z0)*H,ppu=W/(box.x1-box.x0),dpr=W/map.clientWidth;
+  mc.setLineDash([4*dpr,4*dpr]);mc.strokeStyle=C.muted;mc.lineWidth=dpr;mc.beginPath();mc.moveTo(sx(0),0);mc.lineTo(sx(0),H);mc.stroke();mc.setLineDash([]);
+  if(S.v==='B'){const st=Math.max(6,Math.round(nx/15));mc.strokeStyle=C.ink;mc.fillStyle=C.ink;for(let iz=st>>1;iz<nz;iz+=st)for(let ix=st>>1;ix<nx;ix+=st){const i=iz*nx+ix,m=Math.hypot(Bx[i],Bz[i]);if(m<Bc*3e-3)continue;
+    const x=box.x0+(ix+.5)/nx*(box.x1-box.x0),z=box.z1-(iz+.5)/nz*(box.z1-box.z0),ux=Bx[i]/m,uz=Bz[i]/m,L=0.42*st/nx*(box.x1-box.x0)*ppu,X=sx(x),Z=sz(z);
+    mc.globalAlpha=Math.min(.85,.25+.6*Math.min(1,(Math.log10(m/Bc)+2.5)/2.5));mc.lineWidth=1.2*dpr;mc.beginPath();mc.moveTo(X-ux*L,Z+uz*L);mc.lineTo(X+ux*L,Z-uz*L);mc.stroke();mc.beginPath();mc.arc(X+ux*L,Z-uz*L,1.6*dpr,0,6.3);mc.fill();}mc.globalAlpha=1;}
+  if(t>0&&t<9){mc.strokeStyle=C.hot;mc.lineWidth=1.6*dpr;mc.setLineDash([6*dpr,4*dpr]);for(const xs of [-1,1]){mc.beginPath();mc.arc(sx(xs),sz(0),t*ppu,0,6.3);mc.stroke();}mc.setLineDash([]);}
+  const I=cur(t)[0];for(const xs of [-1,1]){mc.beginPath();mc.arc(sx(xs),sz(0),4.5*dpr,0,6.3);mc.fillStyle=C.c1;mc.fill();}
+  const s=0.14*ppu;for(const xs of [-A2,A2]){mc.fillStyle=C.c2;mc.fillRect(sx(xs)-s/2,sz(D)-s/2,s,s);}
+  mc.font=`${11*dpr}px Noto Sans SC, sans-serif`;mc.fillStyle=C.ink;mc.textAlign='left';mc.textBaseline='middle';
+  mc.fillText(`小线圈 I = ${(10*I).toFixed(1)} A`,sx(1.15),sz(0)+14*dpr);mc.textAlign='center';mc.textBaseline='bottom';mc.fillText('大线圈 100 匝 · 10 A 直流',Math.min(sx(A2),W-70*dpr),sz(D)-s/2-6*dpr);}
+// ---- 曲线 ----
+let ser=null;
+function build(){const [a,b]=span(),n=900,ts=[],I=[],F1=[],F2=[],M=[];for(let i=0;i<n;i++){const t=a+(b-a)*i/(n-1);ts.push(t);I.push(cur(t)[0]);F1.push(f1(t));F2.push(f2(t));}
+  const P=per();for(let i=0;i<n;i++){let s=0,c=0;for(let j=i;j>=0&&ts[i]-ts[j]<=P;j--){s+=F2[j];c++;}M.push(ts[i]-a>=P?s/c:NaN);}
+  let lo=-1,hi=1;for(let i=0;i<n;i++){lo=Math.min(lo,F1[i],F2[i],F1[i]-F2[i]);hi=Math.max(hi,F1[i],F2[i],F1[i]-F2[i]);}ser={a,b,ts,I,F1,F2,M,lo,hi};}
+const plot=$('plot'),pc=plot.getContext('2d');
+function sizePlot(){const W=plot.clientWidth||600,H=Math.round(Math.min(470,Math.max(320,W*0.72))),dpr=Math.min(2,window.devicePixelRatio||1);plot.width=Math.round(W*dpr);plot.height=Math.round(H*dpr);plot.style.height=H+'px';}
+function nice(x){const p=10**Math.floor(Math.log10(x||1)),m=x/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;}
+function drawPlot(t){const s=ser,c=pc,W=plot.width,H=plot.height,dpr=W/plot.clientWidth;c.clearRect(0,0,W,H);const F0=2.48;
+  const L=50*dpr,R=10*dpr,t1=10*dpr,h1=H*0.26,t2=t1+h1+26*dpr,h2=H-t2-24*dpr,X=v=>L+(v-s.a)/(s.b-s.a)*(W-L-R);
+  c.fillStyle=C.plotbg;c.fillRect(L,t1,W-L-R,h1);c.fillRect(L,t2,W-L-R,h2);
+  // 消息到达大线圈的时段
+  c.fillStyle=C.grid;c.fillRect(X(Rmin),t2,X(Rmax)-X(Rmin),h2);
+  const Y1=v=>t1+h1*(1-(v+1.15)/2.3),lo=s.lo*F0,hi=s.hi*F0,Y2=v=>t2+h2*(1-(v-lo)/(hi-lo));
+  c.font=`${10*dpr}px JetBrains Mono, monospace`;c.fillStyle=C.muted;c.textAlign='right';c.textBaseline='middle';c.strokeStyle=C.line;c.lineWidth=dpr;
+  for(const v of [-1,0,1]){c.beginPath();c.moveTo(L,Y1(v));c.lineTo(W-R,Y1(v));c.stroke();c.fillText((v*10)+' A',L-4*dpr,Y1(v));}
+  const st=nice((hi-lo)/5);for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st){c.strokeStyle=Math.abs(v)<1e-9?C.muted:C.line;c.beginPath();c.moveTo(L,Y2(v));c.lineTo(W-R,Y2(v));c.stroke();c.fillText(v.toFixed(st<1?1:0)+' mN',L-4*dpr,Y2(v));}
+  const line=(arr,Y,col,w,dash,k=1)=>{c.strokeStyle=col;c.lineWidth=w*dpr;c.setLineDash(dash?dash.map(x=>x*dpr):[]);c.beginPath();let st=false;arr.forEach((v,i)=>{if(isNaN(v)){st=false;return;}const x=X(s.ts[i]),y=Y(v*k);st?c.lineTo(x,y):c.moveTo(x,y);st=true;});c.stroke();c.setLineDash([]);};
+  line(s.I,Y1,C.c1,1.8);line(s.F1.map((v,i)=>v-s.F2[i]),Y2,C.flux,1.3,null,F0);line(s.F1,Y2,C.c1,1.8,null,F0);line(s.F2,Y2,C.c2,2,null,F0);line(s.M,Y2,C.muted,1.6,[6,4],F0);
+  c.textAlign='center';c.textBaseline='top';c.fillStyle=C.muted;const tsn=nice((s.b-s.a)*U_NS/6);for(let v=Math.ceil(s.a*U_NS/tsn)*tsn;v<=s.b*U_NS;v+=tsn)c.fillText(v.toFixed(tsn<1?1:0)+' ns',X(v/U_NS),t2+h2+5*dpr);
+  c.textAlign='left';c.font=`${10*dpr}px Noto Sans SC, sans-serif`;c.fillText('灰带：小线圈的变化正在扫过大线圈',X(Rmax)+4*dpr,t2+3*dpr);
+  c.strokeStyle=C.ink;c.lineWidth=1.3*dpr;c.beginPath();c.moveTo(X(t),t1);c.lineTo(X(t),t2+h2);c.stroke();}
+// ---- 说明 ----
+function stage(t){const ns=t*U_NS,st=steady();let h,p;const T=Tr();
+  if(t<=0){h='小线圈尚未通电';p='大线圈通着 10 A 直流，周围是静止的磁场。两线圈之间没有力。';}
+  else if(t<Rmin){h='小线圈立刻受力，大线圈还不知道';p='小线圈处在大线圈早已存在的静磁场中，电流一出现就受力，力与它自己的电流同步，以 '+S.f+' MHz 正负交替（吸引、排斥轮流出现）。它产生的场变化以光速向外扩散（虚线圆），还没有到达大线圈，所以大线圈受力严格为零。';}
+  else if(t<Rmax){h='变化正在扫过大线圈';p='大线圈上离小线圈最近的导线先收到变化（0.373 ns），最远的最后收到（0.601 ns）。这期间大线圈的受力来自它的一部分导线。';}
+  else if(t<T+Rmax){h='包络上升：两线圈受力随电流幅度一起增长';p='大线圈受力跟随小线圈的推迟场振荡。小线圈的力与它自身的电流同相；大线圈的力在相位上落后，幅度也不同，两者之差（紫线）就是这一刻进入或离开电磁场的动量。';}
+  else{h='稳态：两个力都以 '+S.f+' MHz 振荡，平均为零';p=`大线圈受力幅度 ${(st.amp*2.48).toFixed(2)} mN（准静态值的 ${st.amp.toFixed(2)} 倍），相位落后小线圈电流 ${(st.lag*180/Math.PI).toFixed(1)}°，相当于 ${(st.lag/om()*U_NS).toFixed(3)} ns，比光的传播时间 0.37–0.60 ns 短得多。这不是超光速：接通时大线圈直到 0.373 ns 才开始受力，稳态相位只反映近场中几种场成分的叠加（见灵感库 L108）。大线圈的直流乘以正负对称的射频场，一个周期平均为零（灰色虚线），大线圈既不会被推动，也不会被拉动。`;}
+  $('sw').textContent=`t = ${ns.toFixed(3)} ns`;$('sh').textContent=h;$('sp').textContent=p;
+  $('read').innerHTML=`<span>小线圈电流 <b>${(10*cur(t)[0]).toFixed(2)} A</b></span><span>f₁ <b>${(2.48*f1(t)).toFixed(2)} mN</b></span><span>f₂ <b>${(2.48*f2(t)).toFixed(2)} mN</b></span><span>f₁−f₂ <b>${(2.48*(f1(t)-f2(t))).toFixed(2)} mN</b></span>`;}
+// ---- 控件 ----
+function sync(){document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===S.f));document.querySelectorAll('[data-on]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.on===S.on));
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));document.querySelectorAll('[data-sp]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sp===S.sp));
+  $('gR').hidden=S.on!=='ramp';$('nr').value=S.nr;$('onr').textContent=S.nr+' 个周期 = '+(S.nr*1e3/S.f).toFixed(1)+' ns';$('play').textContent=S.playing?'暂停':'播放';
+  const st=steady();$('s1').textContent='2.48 mN';$('s2').textContent=(st.amp*2.48).toFixed(2)+' mN';$('s3').textContent=(st.lag*180/Math.PI).toFixed(1)+'° = '+(st.lag/om()*U_NS).toFixed(3)+' ns';
+  $('mapnote').textContent={B:'颜色：小线圈磁场的大小（对数色阶）；短线：磁场方向。',Bz:'颜色：轴向磁场 Bz（暖色为正、冷色为负），可以看到场的正负区域随时间向外移动。',E:'颜色：涡旋感应电场（垂直于纸面），正比于电流的变化率。'}[S.v];}
+function render(){const [a,b]=span();S.t=Math.max(a,Math.min(b,S.t));$('t').value=Math.round((S.t-a)/(b-a)*1000);$('ot').textContent=(S.t*U_NS).toFixed(3)+' ns';drawMap(S.t);drawPlot(S.t);stage(S.t);}
+function rebuild(reset){build();if(reset)S.t=ser.a;sync();render();}
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.f=+b.dataset.f;S.playing=true;rebuild(true);});
+document.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>{S.on=b.dataset.on;S.playing=true;rebuild(true);});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{S.v=b.dataset.v;sync();render();});
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{S.sp=+b.dataset.sp;sync();});
+$('nr').oninput=e=>{S.nr=+e.target.value;rebuild(false);};
+$('t').oninput=e=>{const [a,b]=span();S.t=a+(b-a)*e.target.value/1000;S.playing=false;sync();render();};
+$('play').onclick=()=>{S.playing=!S.playing;if(S.playing&&S.t>=span()[1]-1e-6)S.t=span()[0];last=performance.now();sync();};
+let last=performance.now();
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(S.playing){const [a,b]=span();S.t+=dt*S.sp*(b-a)/16;if(S.t>=b){S.t=b;S.playing=false;sync();}render();}requestAnimationFrame(loop);}
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{setupMap();sizePlot();render();},120);});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readColors();render();});}catch(e){}
+new MutationObserver(()=>{readColors();render();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+readColors();setupMap();sizePlot();build();S.t=S.playing?ser.a:Tr()+3*per();sync();render();requestAnimationFrame(loop);
+})();
+</script>
