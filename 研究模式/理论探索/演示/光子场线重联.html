@@ -76,8 +76,8 @@ canvas{display:block;width:100%;aspect-ratio:4/3;max-width:100%}
       <div class="card" aria-live="polite"><h2 id="sName"></h2><div class="when" id="sWhen"></div><p id="sText"></p></div>
       <div class="card">
         <div class="kv">
-          <span class="known">已知物理</span><span>电荷总是成对、总量为零；阈值 2mₑc²；经典电磁波线性叠加；光与光散射（ATLAS 2019）；一维 QED 与 QCD 中的弦断裂（L174）</span>
-          <span><b>猜想</b></span><span>三维真空中电场线在微观尺度上是离散的；两个光子的场线可以重联；断口两端即电荷</span>
+          <span class="known">已知物理</span><span>电荷总是成对、总量为零；阈值 2mₑc²；线性叠加时合成场的场线也会暂时重联，分开后复原（T02）；强场真空中电场线可有成对的束缚端点，即真空极化（T02）；光与光散射（ATLAS 2019）；弦断裂（L174）</span>
+          <span><b>猜想</b></span><span>三维真空中电场线在微观尺度上是离散的；重联后场线可以在细腰处真正断开，断口两端成为自由电荷</span>
           <span class="known">尚未回答</span><span>为什么断口端点恰好带 mₑc² 的能量（电子质量）；定量的偏振依赖是否与 STAR 数据一致</span>
         </div>
       </div>
@@ -129,9 +129,10 @@ canvas{display:block;width:100%;aspect-ratio:4/3;max-width:100%}
   function stage(){
     const t=S.t, X=S.rule==='X', A=S.orient==='A', H=S.energy==='H';
     if(t<0.25) return ['相向而来','阶段 1','两个光子相向而来。按猜想 A，每个光子的电场线都是闭合的环，没有起点和终点：场被约束住了，这就是"稳态"。'];
-    if(!X) return ['线性叠加，互相穿过','经典麦克斯韦','经典麦克斯韦方程是线性的：两个波直接叠加，各自穿过对方继续前进，场线不会重联，也不会产生电荷。这是已知事实，在弱场下精确成立。下面的"重联"是猜想中的新规则。'];
-    if(!A) return ['场线同向，无法重联','猜想','接触处两个环的场线方向相同，按猜想无法重联，两个光子互相穿过。猜想由此预言：产生电子对的概率依赖两个光子电场的相对取向。真实数据中确有偏振依赖（STAR 2021），但这个示意给出的依赖方式尚未与数据定量比较。'];
-    if(t<0.42) return ['重联','阶段 2','接触处场线方向相反，按猜想 D 发生重联：两个环在交叉处断开、交叉相连，经过"8 字形"合并成一个环。经典电磁学中没有这一步；已知物理中与之对应的是 QED 真空的非线性。'];
+    if(!X) return t<0.6?['叠加时暂时重联','经典麦克斯韦（T02 计算）','更正：线性叠加时，合成场的场线也会暂时重联成一个环（场线环绕方向相同时）。两个波只是相加，各自不受影响。']
+                       :['分开后完全复原','经典麦克斯韦（T02 计算）','分开后两个光子恢复原样，沿原方向继续前进，不留下任何后果，也不产生电荷。所以场线在真空中没有"身份"，"连到哪条线"不是可观测量。猜想与已知物理的区别只能在结局上。'];
+    if(!A) return ['场线同向，无法重联','猜想（已受 T02 质疑）','接触处场线方向相同，按猜想不重联，两个光子互相穿过。但 T02 的计算表明：在已知的非线性真空中，"反向"与"同向"给出相同的散射和极化；而且真实光子的场线方向每半个波长翻转一次，"反向接触"不是一对光子的确定属性。'];
+    if(t<0.42) return ['重联','阶段 2','接触处场线方向相反，两个环经过"8 字形"合并成一个环。这一步本身在经典叠加中也会发生（T02）；猜想的内容在于接下来的结局。'];
     if(!H){ return t<0.58?['重新闭合','阶段 3（能量不足）','总能量低于 2mₑc²，没有足够的能量产生两个端点：合并的环只能重新闭合成两个环。']
                          :['光与光散射','阶段 4（能量不足）','两个环沿新的方向飞走：两个光子改变了方向，但没有产生电荷。这对应已观测到的光与光散射（ATLAS 2019）。在这个图像中，光与光散射和电子对产生是同一个重联过程的两种结局。']; }
     if(t<0.5) return ['在细腰处断开','阶段 3（能量足够）','总能量超过 2mₑc²：合并的环在最细的地方断开。断口的两端就是一对电荷：场线从正电荷出发、终止于负电荷。两个端点同时诞生，电荷总量仍为零。'];
@@ -151,7 +152,16 @@ canvas{display:block;width:100%;aspect-ratio:4/3;max-width:100%}
       g.strokeStyle=c1; path(g,left.map(toS),true); arrows(g,left.map(toS),c1,3,9,false);
       g.strokeStyle=c2; path(g,right.map(toS),true); arrows(g,right.map(toS),c2,3,9,rightRev); g.globalAlpha=1; };
     const xs=lerp(3.2,0,ease(seg(t,0,0.25)));
-    if(t<0.25 || !X || !A){
+    if(t>=0.25 && !X){
+      const u=lerp(0.55,-3.75,ease(seg(t,0.25,0.95)));   // 带符号的间距：>0 尚未穿过，<0 已穿过
+      const d=Math.abs(u);
+      if(d<0.55){ const b=lerp(1.12,b0,d/0.55); const L=cassini(b,N);
+        if(L.length===2){ if(u>0) drawPair(L[1],L[0],1,false); else drawPair(L[0],L[1],1,false); }
+        else { g.strokeStyle=cm; path(g,L[0].map(toS),true); arrows(g,L[0].map(toS),cm,4,10,false); } }
+      else { const [Lp,Rp]=sep(d-0.55); drawPair(Rp.map(p=>p),Lp.map(p=>p),1,false); }
+      g.fillStyle=css('--stageMuted'); g.font='12px '+css('--body'); g.fillText('线性叠加：重叠时合成场的场线暂时连成一环，分开后复原',12,22);
+      return; }
+    if(t<0.25 || !A){
       // 接近阶段，或不重联：互相穿过（偏移继续减小为负）
       const x = t<0.25 ? xs : lerp(0,-3.2,ease(seg(t,0.25,0.95)));
       const [L,R]=sep(x); drawPair(L,R,(t<0.25)?1:0.85,!A);
