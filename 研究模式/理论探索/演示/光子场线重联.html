@@ -1,0 +1,213 @@
+<title>光子场线重联</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 版式：一张暗色的"想象图板"，中央大画面演示场线；右侧是分阶段的解说与"哪些是已知、哪些是猜想"的标注。 */
+:root{
+  --bg:#f2f3f6; --panel:#ffffff; --ink:#1a1f2b; --muted:#5d6577; --line:#d8dbe3;
+  --stage:#0f1422; --stageInk:#e8ebf2; --stageMuted:#8b93a7;
+  --ph1:#f0a93b; --ph2:#5cc8f0; --merged:#c6a6ff; --pos:#ff6b5a; --neg:#4f8dff; --flash:#ffffff; --coul:#9aa3b8;
+  --display:"Noto Serif SC","Songti SC","STSong",serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0b0e15; --panel:#131826; --ink:#e6e9f0; --muted:#97a0b3; --line:#283043; color-scheme:dark}}
+:root[data-theme="dark"]{ --bg:#0b0e15; --panel:#131826; --ink:#e6e9f0; --muted:#97a0b3; --line:#283043; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:clamp(1.5rem,3vw,2.1rem);margin:0;letter-spacing:.02em;text-wrap:balance}
+header p{margin:.3rem 0 0;color:var(--muted);max-width:76ch}
+.tag{display:inline-block;font-size:.75rem;letter-spacing:.06em;border:1px solid var(--pos);color:var(--pos);border-radius:4px;padding:0 6px;margin-left:8px;vertical-align:middle}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.label{font-size:.75rem;letter-spacing:.08em;color:var(--muted)}
+button{font:inherit;font-size:.9rem;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:2px solid var(--merged);outline-offset:2px}
+.tslider{flex:1 1 220px;display:flex;gap:10px;align-items:center;min-width:0}
+.tslider input{flex:1;min-width:0;accent-color:var(--merged)}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--stage);border-radius:10px;padding:8px;min-width:0;align-self:start}
+canvas{display:block;width:100%;aspect-ratio:4/3;max-width:100%}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card h2{font-family:var(--display);font-size:1.15rem;margin:0}
+.card .when{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+.card p{margin:.45rem 0 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.88rem;margin-top:.4rem}
+.kv b{font-weight:600}
+.known{color:var(--muted)}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.82rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:3px;border-radius:2px;display:inline-block}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>光子场线重联<span class="tag">猜想示意</span></h1>
+    <p>把"两个光子形成一对正负电子"想象成电场线的变化：光子中的电场线是闭合的环；两个环相遇、重联、在细腰处断开，断口两端成为一对电荷。这是探索记录 E20261212-01 中猜想 A 与 D 的可视化，<b>不是计算结果</b>。</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="控制">
+    <div class="grp"><span class="label">规则</span><button id="rC" aria-pressed="false">经典麦克斯韦</button><button id="rX" aria-pressed="true">猜想：场线重联</button></div>
+    <div class="grp"><span class="label">总能量</span><button id="eL" aria-pressed="false">低于 2mₑc²</button><button id="eH" aria-pressed="true">高于 2mₑc²</button></div>
+    <div class="grp"><span class="label">接触处场线</span><button id="oA" aria-pressed="true">反向</button><button id="oP" aria-pressed="false">同向</button></div>
+    <button id="play" aria-pressed="false">播放</button>
+    <div class="tslider"><span class="label">进程</span><input id="t" type="range" min="0" max="1000" value="520" aria-label="进程"></div>
+  </div>
+
+  <div class="main">
+    <div class="board">
+      <canvas id="cv" aria-label="光子场线重联示意动画"></canvas>
+      <div class="legend" style="padding:6px 6px 2px">
+        <span><i class="sw" style="background:var(--ph1)"></i>光子 1 的电场线</span><span><i class="sw" style="background:var(--ph2)"></i>光子 2 的电场线</span>
+        <span><i class="sw" style="background:var(--merged)"></i>重联后的场线</span><span><i class="dot" style="background:var(--pos)"></i>正电荷</span><span><i class="dot" style="background:var(--neg)"></i>负电荷</span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card" aria-live="polite"><h2 id="sName"></h2><div class="when" id="sWhen"></div><p id="sText"></p></div>
+      <div class="card">
+        <div class="kv">
+          <span class="known">已知物理</span><span>电荷总是成对、总量为零；阈值 2mₑc²；经典电磁波线性叠加；光与光散射（ATLAS 2019）；一维 QED 与 QCD 中的弦断裂（L174）</span>
+          <span><b>猜想</b></span><span>三维真空中电场线在微观尺度上是离散的；两个光子的场线可以重联；断口两端即电荷</span>
+          <span class="known">尚未回答</span><span>为什么断口端点恰好带 mₑc² 的能量（电子质量）；定量的偏振依赖是否与 STAR 数据一致</span>
+        </div>
+      </div>
+      <p class="note">画面中的形状由卡西尼卵形线生成：同一族曲线能从"两个分开的环"连续变到"8 字形"再到"一个环"，用来示意重联。尺寸、速度都只是示意。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S={rule:'X',energy:'H',orient:'A',t:0.52,playing:false};
+  const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+  const lerp=(a,b,u)=>a+(b-a)*u;
+  const seg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
+
+  // 卡西尼卵形线：返回若干条闭合曲线（单位：a=1）
+  function cassini(b,N){
+    const a=1, loops=[];
+    if(b>=a){ const pts=[]; for(let i=0;i<=N;i++){ const th=i/N*2*Math.PI, c2=Math.cos(2*th), s2=Math.sin(2*th);
+        const r=Math.sqrt(Math.max(0,a*a*c2+Math.sqrt(Math.max(0,b**4-a**4*s2*s2)))); pts.push([r*Math.cos(th),r*Math.sin(th)]); } loops.push(pts); }
+    else { const tm=0.5*Math.asin(b*b/(a*a));
+      for(const base of [0,Math.PI]){ const pts=[];
+        for(let i=0;i<=N;i++){ const th=-tm+2*tm*i/N, c2=Math.cos(2*th), s2=Math.sin(2*th), q=Math.sqrt(Math.max(0,b**4-a**4*s2*s2));
+          const r=Math.sqrt(Math.max(0,a*a*c2+q)); pts.push([r*Math.cos(th+base),r*Math.sin(th+base)]); }
+        for(let i=N;i>=0;i--){ const th=-tm+2*tm*i/N, c2=Math.cos(2*th), s2=Math.sin(2*th), q=Math.sqrt(Math.max(0,b**4-a**4*s2*s2));
+          const r=Math.sqrt(Math.max(0,a*a*c2-q)); pts.push([r*Math.cos(th+base),r*Math.sin(th+base)]); }
+        loops.push(base===0?pts:pts.reverse()); } }   // 左环反向以保持一致的环绕方向
+    return loops;
+  }
+  const tf=(pts,f)=>pts.map(p=>f(p));
+  const rot90=p=>[-p[1],p[0]];
+
+  function fit(){ const c=$('cv'), dpr=window.devicePixelRatio||1, w=c.clientWidth, h=Math.round(w*3/4);
+    if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+    const g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); return {g,w,h}; }
+
+  function path(g,pts,close){ g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); if(close)g.closePath(); g.stroke(); }
+  function arrows(g,pts,col,n,size,reverse){ g.fillStyle=col; const L=pts.length;
+    for(let k=0;k<n;k++){ const i=Math.floor((k+0.5)/n*(L-2)); let p=pts[i], q=pts[i+1]; if(reverse){const t=p;p=q;q=t;}
+      const ang=Math.atan2(q[1]-p[1],q[0]-p[0]); g.beginPath(); g.moveTo(q[0],q[1]);
+      g.lineTo(q[0]-size*Math.cos(ang-0.5),q[1]-size*Math.sin(ang-0.5)); g.lineTo(q[0]-size*Math.cos(ang+0.5),q[1]-size*Math.sin(ang+0.5)); g.closePath(); g.fill(); } }
+  function charge(g,x,y,col,sign,r){ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,2*Math.PI); g.fill();
+    g.fillStyle='#0f1422'; g.font='700 '+Math.round(r*1.5)+'px '+css('--mono'); g.textAlign='center'; g.textBaseline='middle'; g.fillText(sign,x,y+1); g.textAlign='left'; g.textBaseline='alphabetic'; }
+  function label(g,txt,x,y,col){ g.font='600 13px '+css('--body'); g.fillStyle=col; g.fillText(txt,x,y); }
+
+  function stage(){
+    const t=S.t, X=S.rule==='X', A=S.orient==='A', H=S.energy==='H';
+    if(t<0.25) return ['相向而来','阶段 1','两个光子相向而来。按猜想 A，每个光子的电场线都是闭合的环，没有起点和终点：场被约束住了，这就是"稳态"。'];
+    if(!X) return ['线性叠加，互相穿过','经典麦克斯韦','经典麦克斯韦方程是线性的：两个波直接叠加，各自穿过对方继续前进，场线不会重联，也不会产生电荷。这是已知事实，在弱场下精确成立。下面的"重联"是猜想中的新规则。'];
+    if(!A) return ['场线同向，无法重联','猜想','接触处两个环的场线方向相同，按猜想无法重联，两个光子互相穿过。猜想由此预言：产生电子对的概率依赖两个光子电场的相对取向。真实数据中确有偏振依赖（STAR 2021），但这个示意给出的依赖方式尚未与数据定量比较。'];
+    if(t<0.42) return ['重联','阶段 2','接触处场线方向相反，按猜想 D 发生重联：两个环在交叉处断开、交叉相连，经过"8 字形"合并成一个环。经典电磁学中没有这一步；已知物理中与之对应的是 QED 真空的非线性。'];
+    if(!H){ return t<0.58?['重新闭合','阶段 3（能量不足）','总能量低于 2mₑc²，没有足够的能量产生两个端点：合并的环只能重新闭合成两个环。']
+                         :['光与光散射','阶段 4（能量不足）','两个环沿新的方向飞走：两个光子改变了方向，但没有产生电荷。这对应已观测到的光与光散射（ATLAS 2019）。在这个图像中，光与光散射和电子对产生是同一个重联过程的两种结局。']; }
+    if(t<0.5) return ['在细腰处断开','阶段 3（能量足够）','总能量超过 2mₑc²：合并的环在最细的地方断开。断口的两端就是一对电荷：场线从正电荷出发、终止于负电荷。两个端点同时诞生，电荷总量仍为零。'];
+    return ['正负电子飞开','阶段 4（能量足够）','正负电子带着光子的能量和动量反向飞开，它们之间的场线就是相互吸引的电场。每个电荷周围的库仑场以光速向外建立（细线比电荷跑得快）。开放问题：为什么端点恰好带 mₑc² 的能量，这个示意没有回答。'];
+  }
+
+  function draw(){
+    const {g,w,h}=fit(); const t=S.t, cx=w/2, cy=h/2, a=Math.min(w,h)*0.16, N=140;
+    g.fillStyle=css('--stage'); g.fillRect(0,0,w,h);
+    const toS=p=>[cx+p[0]*a, cy-p[1]*a];
+    const c1=css('--ph1'), c2=css('--ph2'), cm=css('--merged'), cp=css('--pos'), cn=css('--neg');
+    g.lineWidth=2.4; g.lineJoin='round';
+    // 来时的环：b=0.75 的卡西尼双环，各自向外平移 off
+    const b0=0.75, X=S.rule==='X', A=S.orient==='A', H=S.energy==='H';
+    const sep=x=>{ const L=cassini(b0,N); return [tf(L[1],p=>[p[0]-x,p[1]]), tf(L[0],p=>[p[0]+x,p[1]])]; }; // [左, 右]
+    const drawPair=(left,right,alpha,rightRev)=>{ g.globalAlpha=alpha;
+      g.strokeStyle=c1; path(g,left.map(toS),true); arrows(g,left.map(toS),c1,3,9,false);
+      g.strokeStyle=c2; path(g,right.map(toS),true); arrows(g,right.map(toS),c2,3,9,rightRev); g.globalAlpha=1; };
+    const xs=lerp(3.2,0,ease(seg(t,0,0.25)));
+    if(t<0.25 || !X || !A){
+      // 接近阶段，或不重联：互相穿过（偏移继续减小为负）
+      const x = t<0.25 ? xs : lerp(0,-3.2,ease(seg(t,0.25,0.95)));
+      const [L,R]=sep(x); drawPair(L,R,(t<0.25)?1:0.85,!A);
+      label(g,'光子 1 →',cx+(-x-1.6)*a-20,cy-1.35*a,c1); label(g,'← 光子 2',cx+(x+0.6)*a,cy-1.35*a,c2);
+      if(t>=0.25){ g.fillStyle=css('--stageMuted'); g.font='12px '+css('--body'); g.fillText(!X?'线性叠加：互相穿过':'同向：不重联，互相穿过',12,22); }
+      return; }
+    if(t<0.42 || !H && t<0.58){
+      // 重联：b 0.75 → (H?1.03:1.6)，低能时再转 90° 回到 0.75
+      let pts, col=cm;
+      if(t<0.42){ const bEnd=H?1.03:1.6, u=ease(seg(t,0.25,0.42)), b=lerp(b0,bEnd,u); const L=cassini(b,N);
+        if(L.length===2){ drawPair(L[1],L[0],1,false); }
+        else { g.strokeStyle=cm; path(g,L[0].map(toS),true); arrows(g,L[0].map(toS),cm,4,10,false); }
+        if(Math.abs(b-1)<0.06){ g.fillStyle=css('--flash'); g.globalAlpha=1-Math.abs(b-1)/0.06; g.beginPath(); g.arc(cx,cy,10,0,2*Math.PI); g.fill(); g.globalAlpha=1; }
+        return; }
+      const u=ease(seg(t,0.42,0.58)), b=lerp(1.6,b0,u); const L=cassini(b,N).map(l=>tf(l,rot90));
+      if(L.length===2){ drawPair(L[0],L[1],1,false); } else { g.strokeStyle=cm; path(g,L[0].map(toS),true); arrows(g,L[0].map(toS),cm,4,10,false); }
+      return; }
+    if(!H){ // 散射：两个环沿竖直方向飞开
+      const y=lerp(0,3.0,ease(seg(t,0.58,1))); const L=cassini(b0,N).map(l=>tf(l,rot90));
+      const up=tf(L[0],p=>[p[0],p[1]+y]), dn=tf(L[1],p=>[p[0],p[1]-y]);
+      g.strokeStyle=c1; path(g,up.map(toS),true); arrows(g,up.map(toS),c1,3,9,false);
+      g.strokeStyle=c2; path(g,dn.map(toS),true); arrows(g,dn.map(toS),c2,3,9,false);
+      label(g,'散射后的光子',cx+0.9*a,cy-(y+0.3)*a,c1); label(g,'散射后的光子',cx+0.9*a,cy+(y+0.5)*a,c2);
+      return; }
+    // 高能：在细腰顶部断开
+    const loop=cassini(1.03,N*2)[0];
+    let k0=0, best=-1; loop.forEach((p,i)=>{ const s=p[1]-Math.abs(p[0])*3; if(Math.abs(p[0])<0.2&&p[1]>0&&(best<0||Math.abs(p[0])<Math.abs(loop[k0][0]))){k0=i;best=1;} });
+    const ring=loop.slice(0,-1); const n=ring.length, open=[]; for(let i=2;i<n-1;i++) open.push(ring[(k0+i)%n]);
+    const tb=0.5, u=ease(seg(t,tb,1)), pT=[-2.4,1.9], nT=[2.4,-1.9];
+    const pts=open.map((p,i)=>{ const s=i/(open.length-1); const L=[lerp(pT[0],nT[0],s),lerp(pT[1],nT[1],s)]; return [lerp(p[0],L[0],u),lerp(p[1],L[1],u)]; });
+    const sp=toS(pts[0]), sn=toS(pts[pts.length-1]);
+    // 库仑场线以光速向外建立
+    if(t>tb){ const R=(t-tb)/(1-tb)*Math.min(w,h)*0.5; g.strokeStyle=css('--coul'); g.lineWidth=1; g.globalAlpha=0.55;
+      for(const [q,sgn] of [[sp,1],[sn,-1]]) for(let k=0;k<12;k++){ const ang=k/12*2*Math.PI; g.beginPath(); g.moveTo(q[0]+9*Math.cos(ang),q[1]+9*Math.sin(ang)); g.lineTo(q[0]+(9+R)*Math.cos(ang),q[1]+(9+R)*Math.sin(ang)); g.stroke(); }
+      g.globalAlpha=0.25; g.beginPath(); g.arc(sp[0],sp[1],9+R,0,2*Math.PI); g.stroke(); g.beginPath(); g.arc(sn[0],sn[1],9+R,0,2*Math.PI); g.stroke(); g.globalAlpha=1; g.lineWidth=2.4; }
+    g.strokeStyle=cm; path(g,pts.map(toS),false); arrows(g,pts.map(toS),cm,4,10,false);
+    if(t<tb+0.04){ g.fillStyle=css('--flash'); g.globalAlpha=1-(t-tb)/0.04; g.beginPath(); g.arc((sp[0]+sn[0])/2,(sp[1]+sn[1])/2,14,0,2*Math.PI); g.fill(); g.globalAlpha=1; }
+    charge(g,sp[0],sp[1],cp,'+',9); charge(g,sn[0],sn[1],cn,'−',9);
+    if(u>0.3){ label(g,'正电子',sp[0]-58,sp[1]-14,cp); label(g,'电子',sn[0]+14,sn[1]+22,cn); }
+  }
+
+  function render(){ $('t').value=Math.round(S.t*1000); draw(); const s=stage(); $('sName').textContent=s[0]; $('sWhen').textContent=s[1]; $('sText').textContent=s[2];
+    $('eL').disabled=$('eH').disabled=$('oA').disabled=$('oP').disabled=(S.rule==='C'); }
+  let last=null;
+  function tick(ts){ if(!S.playing){last=null;return;} if(last!==null){ S.t+=(ts-last)/12000; if(S.t>1) S.t=0; } last=ts; render(); requestAnimationFrame(tick); }
+  function setPlay(on){ S.playing=on; $('play').setAttribute('aria-pressed',on); $('play').textContent=on?'暂停':'播放'; if(on)requestAnimationFrame(tick); }
+  function pair(a,b,key,val){ $(a).addEventListener('click',()=>{S[key]=val[0];$(a).setAttribute('aria-pressed','true');$(b).setAttribute('aria-pressed','false');render();});
+    $(b).addEventListener('click',()=>{S[key]=val[1];$(b).setAttribute('aria-pressed','true');$(a).setAttribute('aria-pressed','false');render();}); }
+  pair('rC','rX','rule',['C','X']); pair('eL','eH','energy',['L','H']); pair('oA','oP','orient',['A','P']);
+  $('play').addEventListener('click',()=>setPlay(!S.playing));
+  $('t').addEventListener('input',e=>{ setPlay(false); S.t=e.target.value/1000; render(); });
+  window.addEventListener('resize',render);
+  try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render); }catch(e){}
+  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(render);
+  render();
+  if(!reduce) setPlay(true);
+})();
+</script>
