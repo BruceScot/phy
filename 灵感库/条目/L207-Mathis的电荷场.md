@@ -48,4 +48,4 @@
 - M. Mathis, "The Charge Field of the Earth"（个人网站论文，无日期；本次读到的副本托管于 Basecamp 公开链接，原始网址待核实）
 - M. Mathis, *The Un-Unified Field: And Other Problems*，ISBN 9781452005133（自印；出版社与年份待核实）
 - L. Kinder, "MM's Model", Substack (2023-04-29)，第三方对 Mathis 电荷场与原子模型的整理，含 2014 年论坛讨论摘录
-- 电中性检验：例如 G. Bressi 等，"Testing the neutrality of matter by acoustic means in a spherical resonator", Phys. Rev. A 83, 052101 (2011)（凭记忆，待核实）
+- 电中性检验：例如 G. Bressi 等，"Testing the neutrality of matter by acoustic means in a spherical resonator", arXiv:1102.2766（2026-12-27 按预印本 v2 核实：$|q_p-e|\lesssim1\times10^{-21}e$；期刊卷期 Phys. Rev. A 83, 052101 仍凭记忆，待核实）
